@@ -63,7 +63,7 @@ EXLSXSは、Excelブック内の全ワークシートへ表示モード、表示
 | インストール後の登録再試行 | HKCUのWindows RunOnce key。次回ログオンで一度だけ実行し、それ以前に登録成功またはuninstallした場合は明示削除 |
 | 更新設定 | 配布物の`appsettings.json`を基底に、`EXLSXS_UPDATE_*`環境変数を優先 |
 | 更新成果物 | R2 bucket `exlsxs-updates`とVelopack release manifest |
-| 公開入口 | `exlsxs.kagayoi.com`。移行期限までは`exlsxs.nephilim.jp`も同じWorker routeで維持 |
+| 公開入口 | `exlsxs.kagayoi.com`。旧`exlsxs.nephilim.jp`は2026-12-06にCloudflareから削除済み |
 
 ## 重要な不変条件
 
@@ -74,8 +74,8 @@ EXLSXSは、Excelブック内の全ワークシートへ表示モード、表示
 - first runと明示的な`--register`で前提条件の自動導入と`LoadBehavior`強制を許可し、update・通常起動ではユーザーまたはOfficeが無効化した状態を保持する。
 - after-install fast callbackでは前提installerを待たず、RunOnceに次回ログオンで一度だけ実行する登録再試行を予約する。first runで先に登録できた場合またはuninstall時は予約を削除する。
 - 更新パッケージはpublisher trust設定と、zip構造の一致検査、必須4ファイルを含む全PEの署名検証を通過するまで適用しない。発行元照合には`WinVerifyTrust`の検証済みprovider stateから得た署名者だけを使う。
-- リリースの固定名ファイルを更新した後は新旧両配信ホストの対象URLをCloudflare cacheからpurgeし、ローカルmanifestの参照と世代保持方針に従って旧世代を整理する。
-- 旧`nephilim.jp`の更新配信経路は2027-05-31まで維持し、配信ファイルをroot redirectへ巻き込まない。
+- リリースの固定名ファイルを更新した後は配信ホストの対象URLをCloudflare cacheからpurgeし、ローカルmanifestの参照と世代保持方針に従って旧世代を整理する。
+- 旧ドメイン`nephilim.jp`は2026-12-06にCloudflareから削除済みで、更新配信経路は`kagayoi.com`だけとする。
 
 ## 採用済みの設計判断
 

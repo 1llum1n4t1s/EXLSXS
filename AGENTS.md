@@ -56,16 +56,14 @@ pwsh -NoProfile -File ../vps-web/deploy/deploy-lp.ps1 -Product exlsxs
   - 検証: `EXLSXS.csproj` を直接開く / `.slnx`（Type 無し）を開く のどちらでも `ソリューション 'EXLSXS' (3/3 のプロジェクト)` で EXLSXS が Excel ホストノード付きでロードされること。SDK のホスト/テストは Type 属性不要。
 - **リボン/コードを変えたら `%LOCALAPPDATA%\assembly\dl3` を消してから Excel を起動して動作確認する**: EXLSXS は strong-name 付きで、同じ `<Version>` から生成した `$(Version).0` のビルドは同じアセンブリ identity を持つ。VSTO/Fusion は**同一バージョンの新ビルドを「同じ物」とみなして `dl3` の旧コピーを読み続ける**ため、bin\Debug/Release を再ビルドしても Excel に反映されない。dev 反復での確認手順は「Excel 終了 → `%LOCALAPPDATA%\assembly\dl3` のキャッシュ削除 → Excel 起動」。Debug と Release は identity が同一なので Fusion がどちらのコピーを使うか不定 → 確実を期すなら両構成を再ビルドしてからキャッシュを消す。リリース時は `/vava` でバージョンが上がり identity が変わるため、この罠はエンドユーザーには出ない（dev 専用）
 - 製品ページの配信は `vps-web/deploy/deploy-lp.ps1` を使う。公開ホスト・更新ファイルの既存経路を維持する。
-- **Velopack 配信の固定名ファイルはアップロード後に Cloudflare キャッシュをパージする**: `EXLSXS-win-Setup.exe` / `releases.win.json` / `RELEASES` / `EXLSXS-win-Portable.zip` / `assets.win.json` は URL 不変で毎リリース中身が変わる。`scripts/release-local.ps1` は新旧両ホストの固定名 URL に対する `purge_cache` API の受理を確認する。バージョン付き nupkg は URL が一意なのでパージ不要。手動アップロード時も固定名 URL をパージする。
+- **Velopack 配信の固定名ファイルはアップロード後に Cloudflare キャッシュをパージする**: `EXLSXS-win-Setup.exe` / `releases.win.json` / `RELEASES` / `EXLSXS-win-Portable.zip` / `assets.win.json` は URL 不変で毎リリース中身が変わる。`scripts/release-local.ps1` は配信ホスト（`exlsxs.kagayoi.com`）の固定名 URL に対する `purge_cache` API の受理を確認する。バージョン付き nupkg は URL が一意なのでパージ不要。手動アップロード時も固定名 URL をパージする。
 
-## ドメイン移行（2026-07 開始・期限 2027/05/31）
+## ドメイン移行（完了）
 
-配信ドメインを `nephilim.jp` から `kagayoi.com` へ移行中。公開入口の構造は [DESIGN.md](DESIGN.md#状態と外部境界) を参照する。
+配信ドメインは `nephilim.jp` から `kagayoi.com` へ移行済み。公開入口の構造は [DESIGN.md](DESIGN.md#状態と外部境界) を参照する。
 
-- **旧ドメイン `nephilim.jp` はレジストラで廃止申請済みで 2027/05/31 に失効する**（延長しない）。それまでに出荷済みバイナリを新ドメインへ移行しきる。
-- 旧ホストの Worker route / custom domain は**期限まで消さない**。消すと出荷済みアプリの自動更新が止まる。
-- `nephilim.jp` の Redirect Rules は `/` だけを 301 する。`releases.*.json` / `*.nupkg` / `*-Setup.exe` は転送せず R2 が配信を続ける。
-- 配信は `exlsxs.kagayoi.com`（R2 `exlsxs-updates`）。旧 `exlsxs.nephilim.jp` は route に併記して残してある。
+- **旧ドメイン `nephilim.jp` は 2026-12-06 に Cloudflare から削除済み**（レジストラでは 2027/05/31 に失効予定。延長しない）。旧ホストの route・Redirect Rules も存在しない。
+- 配信は `exlsxs.kagayoi.com`（R2 `exlsxs-updates`）だけ。
 
 ## 製品ページの配信先
 

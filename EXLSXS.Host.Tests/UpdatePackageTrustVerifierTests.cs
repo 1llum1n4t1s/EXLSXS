@@ -553,7 +553,7 @@ public class UpdatePackageTrustVerifierTests
     [InlineData("https://exlsxs.kagayoi.com", "Simple", "win", "", false, true)]
     [InlineData("https://exlsxs.kagayoi.com:443", "Simple", "win", "", false, true)]
     [InlineData("https://exlsxs.kagayoi.com:8443", "Simple", "win", "", false, false)]
-    [InlineData("https://exlsxs.nephilim.jp", "Simple", "win", "", false, true)]
+    [InlineData("https://exlsxs.nephilim.jp", "Simple", "win", "", false, false)]
     [InlineData("https://attacker.example", "Simple", "win", "", false, false)]
     [InlineData("https://exlsxs.kagayoi.com", "Github", "win", "", false, false)]
     [InlineData("https://exlsxs.kagayoi.com", "Simple", "beta", "", false, false)]

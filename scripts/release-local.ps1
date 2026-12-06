@@ -84,7 +84,8 @@ Set-StrictMode -Version Latest
 # ---- 定数 ----
 $Bucket          = 'exlsxs-updates'
 $BaseUrl         = 'https://exlsxs.kagayoi.com'
-$DistributionBaseUrls = @($BaseUrl, 'https://exlsxs.nephilim.jp')
+# 旧ドメイン nephilim.jp は 2026-12-06 に Cloudflare から削除済みのため、配信先・パージ対象は kagayoi.com だけ
+$DistributionBaseUrls = @($BaseUrl)
 $AccountId       = '10901bfadbf1005164774a7350082985'
 $Channel         = 'win'
 $SecretsPath     = 'D:\Dev\Secret\secrets.json'

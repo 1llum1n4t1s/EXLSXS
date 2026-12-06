@@ -12,8 +12,7 @@ internal static class UpdatePackageTrustVerifier
 
     private static readonly HashSet<string> AllowedPackagedUpdateHosts =
     [
-        "exlsxs.kagayoi.com",
-        "exlsxs.nephilim.jp"
+        "exlsxs.kagayoi.com"
     ];
 
     internal sealed record VerifiedUpdatePackage(string PackagePath, byte[] UpdaterBytes);
