@@ -6,7 +6,7 @@
 | 状態・外部系 | 正本または境界 |
 | --- | --- |
 | 製品version | `Directory.Build.props`の`Version` |
-| リボンの表示モード・倍率（0は「変更しない」）・フォント名・マスのサイズ・表示形式 | `HKCU\Software\EXLSXS` |
+| リボンの表示モード・倍率（0は「変更しない」）・目盛線（1は表示、2は非表示、0は「変更しない」）・フォント名・マスのサイズ・表示形式 | `HKCU\Software\EXLSXS` |
 | VSTO登録 | HKCUのExcel add-in key（通常viewと`WOW6432Node`） |
 | 起動時更新確認 / 登録再試行 | HKCUのRun key / RunOnce key |
 | 更新設定 | 配布物の`appsettings.json`を基底に`EXLSXS_UPDATE_*`環境変数を優先 |

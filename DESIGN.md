@@ -10,11 +10,11 @@ Excelブックの全シートへ表示モード・倍率・フォント・セル
 
 | コンポーネント | 責務と境界 |
 | --- | --- |
-| `EXLSXS/`（.NET Framework 4.8.1 / VSTO） | リボンUI、設定保持、Excel COMでの全シート整形 |
+| `EXLSXS/`（.NET Framework 4.8.1 / VSTO） | リボンUI、設定保持、Excel COMでの全シート整形、Excelの修復モードでブックを開く「開いて修復」 |
 | `EXLSXS.Host/`（.NET 11） | Velopack callback、前提条件確認、VSTO登録、自動更新、更新の署名検証 |
 | `build/pack-velopack.ps1` | VSTO publish、ホストpublish、フラットstaging、署名、`vpk pack` |
 | `scripts/release-local.ps1` | リリース前検査、署名付きpack、署名検証、R2 upload、cache purge、旧世代整理 |
-| `../vps-web/lp/exlsxs/` | 製品ページ。gatewayがHTMLを`LP_CONTENT`から、他をR2から返す |
+| `../Web/lp/exlsxs/` | 製品ページ。gatewayがHTMLを`LP_CONTENT`から、他をR2から返す |
 | `EXLSXS.Host.Tests/` | ホストの更新元判定・設定・署名検証規則の検証 |
 
 ## データフローの詳細

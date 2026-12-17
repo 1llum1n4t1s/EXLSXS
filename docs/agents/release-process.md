@@ -25,7 +25,7 @@ pwsh -NoProfile -File scripts/release-local.ps1
 pwsh -NoProfile -File scripts/release-local.ps1 -SkipBuild -ExpectedPackageSha256 $verifiedPackageSha256
 
 # ランディングページのデプロイ（リポジトリルートから EXLSXS だけを指定）
-pwsh -NoProfile -File ../vps-web/deploy/deploy-lp.ps1 -Product exlsxs
+pwsh -NoProfile -File ../Web/deploy/deploy-lp.ps1 -Product exlsxs
 ```
 
 
