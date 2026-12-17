@@ -4,7 +4,7 @@ EXLSXSの構造・責務・設計判断の正本。コマンドと運用制約�
 
 ## 目的
 
-Excelブックの全シートへ表示モード・倍率・フォント・セル寸法・表示形式・選択位置を一括適用するWindows用VSTOアドイン。本体と導入・更新を担うホストを分離し、Velopackで配布する。
+Excelブックの全シートへ表示モード・倍率・目盛線・フォント・セル寸法・表示形式・選択位置を一括適用するWindows用VSTOアドイン。本体と導入・更新を担うホストを分離し、Velopackで配布する。
 
 ## 主要コンポーネント
 
@@ -14,7 +14,7 @@ Excelブックの全シートへ表示モード・倍率・フォント・セル
 | `EXLSXS.Host/`（.NET 11） | Velopack callback、前提条件確認、VSTO登録、自動更新、更新の署名検証 |
 | `build/pack-velopack.ps1` | VSTO publish、ホストpublish、フラットstaging、署名、`vpk pack` |
 | `scripts/release-local.ps1` | リリース前検査、署名付きpack、署名検証、R2 upload、cache purge、旧世代整理 |
-| `../Web/lp/exlsxs/` | 製品ページ。gatewayがHTMLを`LP_CONTENT`から、他をR2から返す |
+| `../Web/lp/exlsxs/` | 製品ページ。gatewayがHTML・`robots.txt`・`sitemap.xml`を`LP_CONTENT`から、他をR2から返す |
 | `EXLSXS.Host.Tests/` | ホストの更新元判定・設定・署名検証規則の検証 |
 
 ## データフローの詳細
@@ -26,7 +26,17 @@ Excelブックの全シートへ表示モード・倍率・フォント・セル
 
 ## 状態と外部境界
 
-状態はユーザー単位でHKCU（リボン設定、VSTO登録、Run/RunOnce）に置き、更新成果物はR2 `exlsxs-updates`、公開入口は`exlsxs.kagayoi.com`だけとする。一覧は[docs/design/state-boundaries.md](docs/design/state-boundaries.md)。
+端末上の状態はユーザー単位でHKCUに置く。外部系を含む正本と境界は次のとおり。
+
+| 状態・外部系 | 正本または境界 |
+| --- | --- |
+| 製品version | `Directory.Build.props`の`Version` |
+| リボンの表示モード・倍率（0は「変更しない」）・目盛線（1は表示、2は非表示、0は「変更しない」）・フォント名・マスのサイズ・表示形式 | `HKCU\Software\EXLSXS` |
+| VSTO登録 | HKCUのExcel add-in key（通常viewと`WOW6432Node`） |
+| 起動時更新確認 / 登録再試行 | HKCUのRun key / RunOnce key |
+| 更新設定 | 配布物の`appsettings.json`を基底に`EXLSXS_UPDATE_*`環境変数を優先 |
+| 更新成果物 | R2 bucket `exlsxs-updates`とVelopack release manifest |
+| 公開入口 | `exlsxs.kagayoi.com`だけ（旧`nephilim.jp`は2026-12-06に削除済み） |
 
 ## 重要な不変条件
 

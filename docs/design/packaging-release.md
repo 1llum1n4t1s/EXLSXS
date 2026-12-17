@@ -9,9 +9,9 @@
 
 ## 製品ページの配信
 
-HTMLは `../vps-web/lp/exlsxs/`（編集元は `../vps-web/tools/lp/templates/`）に置く。`../vps-web/deploy/lp-gateways/exlsxs/` のgatewayは `/`・`/index.html`・`/common.css` を `LP_CONTENT` service bindingから取得し、それ以外（manifest、package、installer）は`fetch(request)`で既存のR2配信へ委譲する。
+HTMLは `../Web/lp/exlsxs/`（編集元は `../Web/tools/lp/templates/`）に置く。`../Web/deploy/lp-gateways/exlsxs/` のgatewayは `/`・`/index.html`・`/robots.txt`・`/sitemap.xml` を `LP_CONTENT` service bindingから取得し、それ以外（manifest、package、installer）は`fetch(request)`で既存のR2配信へ委譲する。
 
 ## 設計判断
 
 - **Worker routeとR2 custom domainの重ね合わせ**: 同じhostで案内ページと更新配信を提供し、非root pathはR2へ透過委譲する。構成は簡潔になる一方、Workerは更新ファイルのRange、cache、Content-Typeを変更しないことが前提となる。
-- **versionと配布toolの固定**: 製品versionを一箇所へ集約し、R2配布は同梱PowerShell/.NET helperを使い、vpk CLIはNuGetの最新安定版を解決して使い、Velopackライブラリが同じ最新安定版でなければpackを停止する。
+- **versionの集約と配布toolの版同期**: 製品versionを一箇所へ集約し、R2配布は同梱PowerShell/.NET helperを使い、vpk CLIはNuGetの最新安定版を解決して使い、Velopackライブラリが同じ最新安定版でなければpackを停止する。常に最新版で配布できる代わりに、vpkの新版が出るとライブラリを更新するまでpackできない。
