@@ -25,7 +25,7 @@ pwsh -NoProfile -File scripts/release-local.ps1 -SkipUpload   # 署名付きパ�
 - バージョンは `Directory.Build.props` の `<Version>` だけを更新する（csproj・host の版数はすべて導出）。
 - vsto staging はフラット構成、publish は `MapFileExtensions=false` を `/p:` で渡し、署名後に VSTO マニフェストを再生成する。配布処理を変えたら `-SkipUpload` の署名付き pack が梱包前検証まで通ることを確認する。ビルド・登録・COM イベント・`dl3` キャッシュの罠は [docs/agents/vsto-build-pitfalls.md](docs/agents/vsto-build-pitfalls.md) を読んでから変更する。
 - csproj の VSTO デザイナー構成や `.slnx` の VSTO 行を触る前に [docs/agents/vs2026-project-loading.md](docs/agents/vs2026-project-loading.md) を読む（`.slnx` の VSTO 行に `Type` 属性を付けない）。
-- Velopack ライブラリと vpk CLI は同じ安定版に揃える。更新前に [docs/agents/velopack-version-sync.md](docs/agents/velopack-version-sync.md) を読む。
+- vpk CLI は pack 時に NuGet の最新安定版を解決して使い、Velopack ライブラリは同じ最新安定版に揃える（ずれると pack が止まる）。更新前に [docs/agents/velopack-version-sync.md](docs/agents/velopack-version-sync.md) を読む。
 - リリース・配信（タグ push による `release.yml`、Sigilune 署名、`-SkipBuild -ExpectedPackageSha256` による検証済み成果物の配信、固定名ファイルの Cloudflare パージ）は [docs/agents/release-process.md](docs/agents/release-process.md) に従う。
 - 配信ホストは `exlsxs.kagayoi.com`（R2 `exlsxs-updates`）だけ。旧ドメイン `nephilim.jp` は削除済みで参照を戻さない。
-- 製品ページ（`../vps-web/lp/exlsxs/`）の配信は `pwsh -NoProfile -File ../vps-web/deploy/deploy-lp.ps1 -Product exlsxs` を使い、公開ホスト・更新ファイルの既存経路を維持する。
+- 製品ページ（`../Web/lp/exlsxs/`）の配信は `pwsh -NoProfile -File ../Web/deploy/deploy-lp.ps1 -Product exlsxs` を使い、公開ホスト・更新ファイルの既存経路を維持する。

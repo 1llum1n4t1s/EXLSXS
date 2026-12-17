@@ -102,11 +102,12 @@ $ErrorActionPreference = "Stop"
 $root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $vstoProject = Join-Path $root "EXLSXS\EXLSXS.csproj"
 $hostProject = Join-Path $root "EXLSXS.Host\EXLSXS.Host.csproj"
-# vpk CLI は Velopack ライブラリ (PackageReference) と同じ、動作確認済みの安定版へ固定する。
-# 無固定取得は署名・パッケージングを担う最特権ツールが NuGet 侵害や予期せぬ最新版で
-# 差し替わるサプライチェーン穴になる。更新時はライブラリとこの値を同じ batch で上げ、
-# pack→配信→クライアント更新まで検証してから確定する。
-$vpkVersion = "1.2.161"
+# Velopack (vpk) は常に最新安定版を使う: NuGet から実行時に最新 (プレリリース除く) を解決して pin する。
+# Velopack ライブラリ (PackageReference) の版が解決した版と一致しない場合は停止する (Assert-VelopackVersionsMatch)。
+$vpkVersion = (Invoke-RestMethod 'https://api.nuget.org/v3-flatcontainer/vpk/index.json' -TimeoutSec 30).versions |
+    Where-Object { $_ -notmatch '-' } | Select-Object -Last 1
+if (-not $vpkVersion) { throw 'vpk の最新安定版バージョンの取得に失敗しました (NuGet API)' }
+Write-Host "vpk 最新安定版: $vpkVersion"
 # 中間出力は実行ごとの外部Temp、配布物は従来の正式保存先に置く。
 $taskId = [Guid]::NewGuid().ToString('N')
 $scratchParent = [IO.Path]::GetFullPath((Join-Path ([IO.Path]::GetTempPath()) 'Codex\EXLSXS'))
@@ -273,8 +274,8 @@ function Invoke-SignTool {
 }
 
 # AGENTS.md の「Velopack ライブラリと vpk CLI は同じ安定版に揃える」を機械的に守る。
-# Dependabot はホスト csproj の Velopack だけを上げ、$vpkVersion は追随しないため、
-# 片方だけ上がった状態で長いビルドを始める前に止める。
+# $vpkVersion は NuGet の最新安定版。ライブラリ (Dependabot が更新) が最新に追随していない状態で
+# 長いビルドを始める前に止める。
 function Assert-VelopackVersionsMatch {
     $hostXml = [xml](Get-Content -LiteralPath $hostProject -Raw)
     $libraryVersions = @($hostXml.SelectNodes('//PackageReference[@Include="Velopack"]') | ForEach-Object { $_.GetAttribute('Version') })
@@ -282,7 +283,7 @@ function Assert-VelopackVersionsMatch {
         throw "Velopack PackageReference version could not be read from $hostProject."
     }
     if ($libraryVersions[0] -ne $vpkVersion) {
-        throw "Velopack library ($($libraryVersions[0]), $hostProject) and vpk CLI (`$vpkVersion = $vpkVersion, build/pack-velopack.ps1) must be updated together."
+        throw "Velopack library ($($libraryVersions[0]), $hostProject) and the latest stable vpk ($vpkVersion) differ. Update the Velopack library to the latest stable version and re-run."
     }
 }
 
@@ -292,7 +293,7 @@ function Ensure-VelopackCli {
         $env:PATH = "$env:PATH;$toolsPath"
     }
 
-    # 固定版はスクリプト冒頭の $vpkVersion (Assert-VelopackVersionsMatch で照合済み) を使う。
+    # 版はスクリプト冒頭で解決した最新安定版 $vpkVersion (Assert-VelopackVersionsMatch で照合済み) を使う。
     $installedVersion = $null
     $command = Get-Command vpk -ErrorAction SilentlyContinue
     if ($command -ne $null) {
@@ -306,12 +307,11 @@ function Ensure-VelopackCli {
         return
     }
 
+    # 版が違う場合は uninstall してから指定版を入れる。
     if ($command -ne $null) {
-        dotnet tool update --global vpk --version $vpkVersion
+        dotnet tool uninstall --global vpk 2>$null | Out-Null
     }
-    else {
-        dotnet tool install --global vpk --version $vpkVersion
-    }
+    dotnet tool install --global vpk --version $vpkVersion
     if ($LASTEXITCODE -ne 0) {
         throw "vpk CLI ($vpkVersion) のインストール/更新に失敗しました (exit $LASTEXITCODE)"
     }
@@ -830,12 +830,13 @@ $vpkArgs = @(
     "--packId", "EXLSXS",
     "--packVersion", $Version,
     "--packTitle", "EXLSXS",
-    "--packAuthors", "EXLSXS",
+    "--packAuthors", "Kagayoi",
     "--packDir", $stagingDir,
     "--mainExe", "EXLSXS.Host.exe",
     "--icon", $packIcon,
     "--outputDir", $releaseDir,
     "--channel", $Channel,
+    "--runtime", $RuntimeIdentifier,
     "--shortcuts", "None"
 )
 

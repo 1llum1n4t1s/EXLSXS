@@ -34,10 +34,10 @@ jobs:
           & (Join-Path $env:GITHUB_WORKSPACE 'tests/R2Transfer/Run.ps1') -WorkRoot (Join-Path $env:RUNNER_TEMP 'r2-transfer-check')
       - name: Verify Velopack library and vpk CLI versions match
         run: |
-          # Dependabot はホスト csproj の Velopack だけを上げるため、pack 用の vpk 固定版と揃っているかをここで止める。
+          # pack は vpk を NuGet の最新安定版で解決するため、ホスト csproj の Velopack が最新安定版に追随しているかをここで止める。
           $library = ([xml](Get-Content -LiteralPath EXLSXS.Host/EXLSXS.Host.csproj -Raw)).SelectSingleNode('//PackageReference[@Include="Velopack"]').GetAttribute('Version')
-          $cli = [regex]::Match((Get-Content -LiteralPath build/pack-velopack.ps1 -Raw), '(?m)^\$vpkVersion\s*=\s*"([^"]+)"').Groups[1].Value
-          if ([string]::IsNullOrWhiteSpace($library) -or $library -ne $cli) { throw "Velopack library ($library) and vpk CLI ($cli) must be updated together." }
+          $cli = (Invoke-RestMethod 'https://api.nuget.org/v3-flatcontainer/vpk/index.json' -TimeoutSec 30).versions | Where-Object { $_ -notmatch '-' } | Select-Object -Last 1
+          if ([string]::IsNullOrWhiteSpace($library) -or $library -ne $cli) { throw "Velopack library ($library) and the latest stable vpk ($cli) differ. Update the Velopack library to the latest stable version." }
       - name: Setup .NET
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:

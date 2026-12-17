@@ -14,4 +14,4 @@ HTMLは `../vps-web/lp/exlsxs/`（編集元は `../vps-web/tools/lp/templates/`�
 ## 設計判断
 
 - **Worker routeとR2 custom domainの重ね合わせ**: 同じhostで案内ページと更新配信を提供し、非root pathはR2へ透過委譲する。構成は簡潔になる一方、Workerは更新ファイルのRange、cache、Content-Typeを変更しないことが前提となる。
-- **versionと配布toolの固定**: 製品versionを一箇所へ集約し、R2配布は同梱PowerShell/.NET helperを使い、VelopackライブラリとCLIは同じ検証済み版へ固定する。自動追随より再現可能な署名・配布を優先する。
+- **versionと配布toolの固定**: 製品versionを一箇所へ集約し、R2配布は同梱PowerShell/.NET helperを使い、vpk CLIはNuGetの最新安定版を解決して使い、Velopackライブラリが同じ最新安定版でなければpackを停止する。
