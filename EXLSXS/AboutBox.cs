@@ -12,7 +12,7 @@ namespace EXLSXS
 		public AboutBox()
 		{
 			this.InitializeComponent();
-			this.Text = $"{Globals.ThisAddIn.AssemblyTitle}のバージョン情報";
+			this.Text = $"{Globals.ThisAddIn.AssemblyTitle} のバージョン情報";
 			this.ProductNameLabel.Text = Globals.ThisAddIn.AssemblyProduct;
 			this.VersionLabel.Text = $"バージョン {Globals.ThisAddIn.PublishVersion}";
 			this.CopyrightLabel.Text = $"{Globals.ThisAddIn.AssemblyCopyright} All rights reserved.";

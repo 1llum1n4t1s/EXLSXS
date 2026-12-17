@@ -43,16 +43,16 @@ namespace EXLSXS
 			this.WindowViewBox = this.Factory.CreateRibbonDropDown();
 			this.separator1 = this.Factory.CreateRibbonSeparator();
 			this.WindowZoomBox = this.Factory.CreateRibbonComboBox();
-			this.FontRowBox = this.Factory.CreateRibbonBox();
 			this.StackBox = this.Factory.CreateRibbonBox();
+			this.GridlinesBox = this.Factory.CreateRibbonDropDown();
 			this.separator2 = this.Factory.CreateRibbonSeparator();
 			this.AdjustGridBox = this.Factory.CreateRibbonCheckBox();
 			this.GridSizeBox = this.Factory.CreateRibbonDropDown();
 			this.AdjustNumberFormatBox = this.Factory.CreateRibbonCheckBox();
 			this.NumberFormatBox = this.Factory.CreateRibbonDropDown();
-			this.GridRowBox = this.Factory.CreateRibbonBox();
-			this.NumberFormatRowBox = this.Factory.CreateRibbonBox();
-			this.FormatStackBox = this.Factory.CreateRibbonBox();
+			this.CheckColumnBox = this.Factory.CreateRibbonBox();
+			this.ValueColumnBox = this.Factory.CreateRibbonBox();
+			this.FormatColumnsBox = this.Factory.CreateRibbonBox();
 			this.LocalBuildLabel = this.Factory.CreateRibbonLabel();
 			this.GroupFile = this.Factory.CreateRibbonGroup();
 			this.OpenAndRepair = this.Factory.CreateRibbonButton();
@@ -62,11 +62,10 @@ namespace EXLSXS
 			this.GroupEXLSXS.SuspendLayout();
 			this.GroupFile.SuspendLayout();
 			this.GroupHelp.SuspendLayout();
-			this.FontRowBox.SuspendLayout();
 			this.StackBox.SuspendLayout();
-			this.GridRowBox.SuspendLayout();
-			this.NumberFormatRowBox.SuspendLayout();
-			this.FormatStackBox.SuspendLayout();
+			this.CheckColumnBox.SuspendLayout();
+			this.ValueColumnBox.SuspendLayout();
+			this.FormatColumnsBox.SuspendLayout();
 			this.SuspendLayout();
 			//
 			// TabEXLSXS
@@ -84,20 +83,20 @@ namespace EXLSXS
 			this.GroupEXLSXS.Items.Add(this.separator1);
 			this.GroupEXLSXS.Items.Add(this.StackBox);
 			this.GroupEXLSXS.Items.Add(this.separator2);
-			this.GroupEXLSXS.Items.Add(this.FormatStackBox);
+			this.GroupEXLSXS.Items.Add(this.FormatColumnsBox);
 			this.GroupEXLSXS.Label = "仕上げ";
 			this.GroupEXLSXS.Name = "GroupEXLSXS";
 			// 
 			// Finish
 			// 
 			this.Finish.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeLarge;
-			this.Finish.Image = global::EXLSXS.Properties.Resources.RibbonFinish_32x32;
-			this.Finish.Label = "全シートに適用";
+			this.Finish.Image = global::EXLSXS.Properties.Resources.ExcelAddIn_64x64;
+			this.Finish.Label = "全シートに\n適用";
 			this.Finish.Name = "Finish";
 			this.Finish.KeyTip = "A";
 			this.Finish.ScreenTip = "全シートに適用";
 			this.Finish.ShowImage = true;
-			this.Finish.SuperTip = "選択中の表示モード・倍率をすべてのシートに適用し、各シート A1 を選択してから先頭のシートをアクティブにします。「フォントを揃える」「方眼紙にする」「表示形式を揃える」が ON のときは、確認のうえ、それぞれの設定もすべてのシート・すべてのセルに適用します。非表示のシートの表示と選択位置、保護されたシートの書式は変更しません。ブックを開くと使えます。";
+			this.Finish.SuperTip = "選んだ表示モード・倍率・目盛線の表示をすべてのシートに揃え、各シートの A1 を選択して、先頭のシートを表示します。\r\n\r\n「フォントを揃える」「方眼紙にする」「表示形式を揃える」が ON のときは、確認のうえ、その書式もすべてのシート・すべてのセルに適用します。\r\n\r\n非表示のシートの表示と選択位置、保護されたシートの書式は変更しません。ブックを開くと使えます。";
 			this.Finish.Click += new Microsoft.Office.Tools.Ribbon.RibbonControlEventHandler(this.Finish_Click);
 			// 
 			// AdjustFontBox
@@ -143,24 +142,28 @@ namespace EXLSXS
 			this.WindowZoomBox.KeyTip = "P";
 			this.WindowZoomBox.ScreenTip = "倍率";
 			this.WindowZoomBox.ShowLabel = true;
-			this.WindowZoomBox.SizeString = "変更しない";
+			this.WindowZoomBox.SizeString = "改ページ プレビュー";
 			this.WindowZoomBox.Text = null;
 			this.WindowZoomBox.SuperTip = "すべてのシートの表示倍率をこの値(50%〜200%)に揃えます。一覧にない値も入力できます。「変更しない」を選ぶと、各シートの倍率はそのままです。";
 			this.WindowZoomBox.TextChanged += new Microsoft.Office.Tools.Ribbon.RibbonControlEventHandler(this.WindowZoomBox_TextChanged);
 			//
-			// FontRowBox
+			// GridlinesBox
 			//
-			this.FontRowBox.BoxStyle = Microsoft.Office.Tools.Ribbon.RibbonBoxStyle.Horizontal;
-			this.FontRowBox.Items.Add(this.AdjustFontBox);
-			this.FontRowBox.Items.Add(this.FontBox);
-			this.FontRowBox.Name = "FontRowBox";
+			this.GridlinesBox.Label = "目盛線";
+			this.GridlinesBox.Name = "GridlinesBox";
+			this.GridlinesBox.KeyTip = "L";
+			this.GridlinesBox.ScreenTip = "目盛線";
+			this.GridlinesBox.ShowLabel = true;
+			this.GridlinesBox.SizeString = "改ページ プレビュー";
+			this.GridlinesBox.SuperTip = "すべてのシートの目盛線(セルの区切り線)を表示するか非表示にするかを揃えます。「変更しない」を選ぶと、各シートの設定はそのままです。非表示のシートは変更しません。";
+			this.GridlinesBox.SelectionChanged += new Microsoft.Office.Tools.Ribbon.RibbonControlEventHandler(this.GridlinesBox_SelectionChanged);
 			//
 			// StackBox
 			//
 			this.StackBox.BoxStyle = Microsoft.Office.Tools.Ribbon.RibbonBoxStyle.Vertical;
 			this.StackBox.Items.Add(this.WindowViewBox);
 			this.StackBox.Items.Add(this.WindowZoomBox);
-			this.StackBox.Items.Add(this.LocalBuildLabel);
+			this.StackBox.Items.Add(this.GridlinesBox);
 			this.StackBox.Name = "StackBox";
 			//
 			// separator2
@@ -182,7 +185,7 @@ namespace EXLSXS
 			this.GridSizeBox.KeyTip = "M";
 			this.GridSizeBox.ScreenTip = "マスのサイズ";
 			this.GridSizeBox.ShowLabel = false;
-			this.GridSizeBox.SizeString = "20mm";
+			this.GridSizeBox.SizeString = "BIZ UDPゴシック";
 			this.GridSizeBox.SelectionChanged += new Microsoft.Office.Tools.Ribbon.RibbonControlEventHandler(this.GridSizeBox_SelectionChanged);
 			this.GridSizeBox.SuperTip = "「方眼紙にする」が ON のとき、すべてのシートのセルをこのサイズの正方形に近い形に揃えます。";
 			//
@@ -201,31 +204,32 @@ namespace EXLSXS
 			this.NumberFormatBox.KeyTip = "K";
 			this.NumberFormatBox.ScreenTip = "表示形式";
 			this.NumberFormatBox.ShowLabel = false;
-			this.NumberFormatBox.SizeString = "日付の長い形式";
+			this.NumberFormatBox.SizeString = "BIZ UDPゴシック";
 			this.NumberFormatBox.SelectionChanged += new Microsoft.Office.Tools.Ribbon.RibbonControlEventHandler(this.NumberFormatBox_SelectionChanged);
 			this.NumberFormatBox.SuperTip = "「表示形式を揃える」が ON のとき、すべてのシートのセルの表示形式をこの形式に揃えます。";
 			//
-			// GridRowBox
+			// CheckColumnBox
 			//
-			this.GridRowBox.BoxStyle = Microsoft.Office.Tools.Ribbon.RibbonBoxStyle.Horizontal;
-			this.GridRowBox.Items.Add(this.AdjustGridBox);
-			this.GridRowBox.Items.Add(this.GridSizeBox);
-			this.GridRowBox.Name = "GridRowBox";
+			this.CheckColumnBox.BoxStyle = Microsoft.Office.Tools.Ribbon.RibbonBoxStyle.Vertical;
+			this.CheckColumnBox.Items.Add(this.AdjustFontBox);
+			this.CheckColumnBox.Items.Add(this.AdjustGridBox);
+			this.CheckColumnBox.Items.Add(this.AdjustNumberFormatBox);
+			this.CheckColumnBox.Name = "CheckColumnBox";
 			//
-			// NumberFormatRowBox
+			// ValueColumnBox
 			//
-			this.NumberFormatRowBox.BoxStyle = Microsoft.Office.Tools.Ribbon.RibbonBoxStyle.Horizontal;
-			this.NumberFormatRowBox.Items.Add(this.AdjustNumberFormatBox);
-			this.NumberFormatRowBox.Items.Add(this.NumberFormatBox);
-			this.NumberFormatRowBox.Name = "NumberFormatRowBox";
+			this.ValueColumnBox.BoxStyle = Microsoft.Office.Tools.Ribbon.RibbonBoxStyle.Vertical;
+			this.ValueColumnBox.Items.Add(this.FontBox);
+			this.ValueColumnBox.Items.Add(this.GridSizeBox);
+			this.ValueColumnBox.Items.Add(this.NumberFormatBox);
+			this.ValueColumnBox.Name = "ValueColumnBox";
 			//
-			// FormatStackBox
+			// FormatColumnsBox
 			//
-			this.FormatStackBox.BoxStyle = Microsoft.Office.Tools.Ribbon.RibbonBoxStyle.Vertical;
-			this.FormatStackBox.Items.Add(this.FontRowBox);
-			this.FormatStackBox.Items.Add(this.GridRowBox);
-			this.FormatStackBox.Items.Add(this.NumberFormatRowBox);
-			this.FormatStackBox.Name = "FormatStackBox";
+			this.FormatColumnsBox.BoxStyle = Microsoft.Office.Tools.Ribbon.RibbonBoxStyle.Horizontal;
+			this.FormatColumnsBox.Items.Add(this.CheckColumnBox);
+			this.FormatColumnsBox.Items.Add(this.ValueColumnBox);
+			this.FormatColumnsBox.Name = "FormatColumnsBox";
 			//
 			// LocalBuildLabel
 			//
@@ -256,13 +260,14 @@ namespace EXLSXS
 			// GroupHelp
 			//
 			this.GroupHelp.Items.Add(this.AboutButton);
+			this.GroupHelp.Items.Add(this.LocalBuildLabel);
 			this.GroupHelp.Label = "ヘルプ";
 			this.GroupHelp.Name = "GroupHelp";
 			//
 			// AboutButton
 			//
 			this.AboutButton.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeLarge;
-			this.AboutButton.Label = "バージョン情報";
+			this.AboutButton.Label = "バージョン\n情報";
 			this.AboutButton.Name = "AboutButton";
 			this.AboutButton.KeyTip = "H";
 			this.AboutButton.OfficeImageId = "Info";
@@ -285,16 +290,14 @@ namespace EXLSXS
 			this.GroupFile.PerformLayout();
 			this.GroupHelp.ResumeLayout(false);
 			this.GroupHelp.PerformLayout();
-			this.FontRowBox.ResumeLayout(false);
-			this.FontRowBox.PerformLayout();
 			this.StackBox.ResumeLayout(false);
 			this.StackBox.PerformLayout();
-			this.GridRowBox.ResumeLayout(false);
-			this.GridRowBox.PerformLayout();
-			this.NumberFormatRowBox.ResumeLayout(false);
-			this.NumberFormatRowBox.PerformLayout();
-			this.FormatStackBox.ResumeLayout(false);
-			this.FormatStackBox.PerformLayout();
+			this.CheckColumnBox.ResumeLayout(false);
+			this.CheckColumnBox.PerformLayout();
+			this.ValueColumnBox.ResumeLayout(false);
+			this.ValueColumnBox.PerformLayout();
+			this.FormatColumnsBox.ResumeLayout(false);
+			this.FormatColumnsBox.PerformLayout();
 			this.ResumeLayout(false);
 		}
 
@@ -308,16 +311,16 @@ namespace EXLSXS
 		internal Microsoft.Office.Tools.Ribbon.RibbonDropDown WindowViewBox;
 		internal Microsoft.Office.Tools.Ribbon.RibbonSeparator separator1;
 		internal Microsoft.Office.Tools.Ribbon.RibbonComboBox WindowZoomBox;
-		internal Microsoft.Office.Tools.Ribbon.RibbonBox FontRowBox;
 		internal Microsoft.Office.Tools.Ribbon.RibbonBox StackBox;
+		internal Microsoft.Office.Tools.Ribbon.RibbonDropDown GridlinesBox;
 		internal Microsoft.Office.Tools.Ribbon.RibbonSeparator separator2;
 		internal Microsoft.Office.Tools.Ribbon.RibbonCheckBox AdjustGridBox;
 		internal Microsoft.Office.Tools.Ribbon.RibbonDropDown GridSizeBox;
-		internal Microsoft.Office.Tools.Ribbon.RibbonBox GridRowBox;
 		internal Microsoft.Office.Tools.Ribbon.RibbonCheckBox AdjustNumberFormatBox;
 		internal Microsoft.Office.Tools.Ribbon.RibbonDropDown NumberFormatBox;
-		internal Microsoft.Office.Tools.Ribbon.RibbonBox NumberFormatRowBox;
-		internal Microsoft.Office.Tools.Ribbon.RibbonBox FormatStackBox;
+		internal Microsoft.Office.Tools.Ribbon.RibbonBox CheckColumnBox;
+		internal Microsoft.Office.Tools.Ribbon.RibbonBox ValueColumnBox;
+		internal Microsoft.Office.Tools.Ribbon.RibbonBox FormatColumnsBox;
 		internal Microsoft.Office.Tools.Ribbon.RibbonLabel LocalBuildLabel;
 		internal Microsoft.Office.Tools.Ribbon.RibbonGroup GroupFile;
 		internal Microsoft.Office.Tools.Ribbon.RibbonButton OpenAndRepair;

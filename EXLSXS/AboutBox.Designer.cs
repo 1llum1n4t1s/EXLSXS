@@ -111,12 +111,12 @@ namespace EXLSXS
 			//
 			base.AcceptButton = this.OKButton;
 			base.CancelButton = this.OKButton;
-			base.AutoScaleDimensions = new global::System.Drawing.SizeF(7f, 18f);
+			base.AutoScaleDimensions = new global::System.Drawing.SizeF(7f, 15f);
 			base.AutoScaleMode = global::System.Windows.Forms.AutoScaleMode.Font;
 			this.AutoSize = true;
 			this.AutoSizeMode = global::System.Windows.Forms.AutoSizeMode.GrowAndShrink;
 			base.Controls.Add(this.layout);
-			this.Font = new global::System.Drawing.Font("メイリオ", 9f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 128);
+			this.Font = global::System.Drawing.SystemFonts.MessageBoxFont;
 			base.FormBorderStyle = global::System.Windows.Forms.FormBorderStyle.FixedDialog;
 			base.MaximizeBox = false;
 			base.MinimizeBox = false;

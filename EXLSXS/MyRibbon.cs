@@ -51,6 +51,12 @@ namespace EXLSXS
 			get { return zoom; }
 		}
 
+		// null は「目盛線の表示を変更しない」。
+		public bool? AdjustGridlines
+		{
+			get { return GridlinesBox.SelectedItem?.Tag as bool?; }
+		}
+
 		public bool AdjustGrid
 		{
 			get { return AdjustGridBox.Checked; }
@@ -110,6 +116,7 @@ namespace EXLSXS
 			{
 				SetupWindowViewBox();
 				SetupWindowZoomBox();
+				SetupGridlinesBox();
 			}
 			catch
 			{
@@ -230,29 +237,22 @@ namespace EXLSXS
 					.OrderBy(family => FontRank(family.Name, standardFont))
 					.ToList();
 
-				// 画面倍率の分だけ大きく描く (等倍で描くと拡大表示されてぼやけるため)。
-				float scale;
-				using (Graphics screen = Graphics.FromHwnd(IntPtr.Zero))
-				{
-					scale = screen.DpiX / 96f;
-				}
-
 				// リボンは一覧の画像を同じ寸法にそろえて表示するため、最も長い名前に合わせた幅を全項目で使う。
 				int width = 0;
 				foreach (FontFamily family in families)
 				{
-					using (Font font = CreatePreviewFont(family, scale))
+					using (Font font = CreatePreviewFont(family))
 					{
 						width = Math.Max(width, TextRenderer.MeasureText(family.Name, font).Width);
 					}
 				}
 
-				width = Math.Min(width, (int)(360 * scale));
+				width = Math.Min(width, 360);
 				foreach (FontFamily family in families)
 				{
 					RibbonDropDownItem item = Globals.Factory.GetRibbonFactory().CreateRibbonDropDownItem();
 					item.Label = family.Name;
-					item.Image = CreateFontPreviewImage(family, width, scale);
+					item.Image = CreateFontPreviewImage(family, width);
 					FontBox.Items.Add(item);
 				}
 
@@ -289,9 +289,9 @@ namespace EXLSXS
 			return index >= 0 ? index : CommonFontNames.Length;
 		}
 
-		private static Font CreatePreviewFont(FontFamily fontFamily, float scale)
+		private static Font CreatePreviewFont(FontFamily fontFamily)
 		{
-			return new Font(fontFamily, 16f * scale, GraphicsUnit.Pixel);
+			return new Font(fontFamily, 16f, GraphicsUnit.Pixel);
 		}
 
 		// フォント名を、そのフォント自身で描画したプレビュー画像にしてドロップダウン一覧に表示する
@@ -300,11 +300,12 @@ namespace EXLSXS
 		// TextRenderer.DrawText (GDI・不透明描画) を使う。GDI+ の DrawString を透明背景に描くと
 		// リボン上で文字が出ず空画像になるため、ここは GDI 描画を維持する。
 		// 背景を塗るのは、Office の配色が暗くても文字を読めるようにするため。
-		private static Bitmap CreateFontPreviewImage(FontFamily fontFamily, int width, float scale)
+		// 画像は等倍で描く。Office が画面倍率に合わせて拡大するため、こちらで拡大すると二重に大きくなる。
+		private static Bitmap CreateFontPreviewImage(FontFamily fontFamily, int width)
 		{
-			Bitmap image = new Bitmap(width, (int)(20 * scale), PixelFormat.Format24bppRgb);
+			Bitmap image = new Bitmap(width, 20, PixelFormat.Format24bppRgb);
 			using (Graphics graphics = Graphics.FromImage(image))
-			using (Font font = CreatePreviewFont(fontFamily, scale))
+			using (Font font = CreatePreviewFont(fontFamily))
 			{
 				graphics.Clear(SystemColors.Window);
 				graphics.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
@@ -342,6 +343,18 @@ namespace EXLSXS
 				("改ページ プレビュー", Excel.XlWindowView.xlPageBreakPreview),
 				(KeepLabel, null)
 			}, "標準", (label, value) => saved.HasValue && saved.Value == (value.HasValue ? (int)value.Value : 0));
+		}
+
+		private void SetupGridlinesBox()
+		{
+			// 保存値は 1 が表示、2 が非表示、0 が「変更しない」。未保存なら変更しない。
+			int? saved = SettingsStore.ReadGridlines();
+			PopulateDropDown(GridlinesBox, new (string Label, bool? Value)[]
+			{
+				(KeepLabel, null),
+				("表示する", true),
+				("非表示にする", false)
+			}, KeepLabel, (label, value) => value.HasValue && saved == (value.Value ? 1 : 2));
 		}
 
 		private void SetupWindowZoomBox()
@@ -437,6 +450,12 @@ namespace EXLSXS
 			SettingsStore.WriteWindowView(AdjustView.HasValue ? (int)AdjustView.Value : 0);
 		}
 
+		private void GridlinesBox_SelectionChanged(object sender, RibbonControlEventArgs e)
+		{
+			bool? value = AdjustGridlines;
+			SettingsStore.WriteGridlines(value.HasValue ? (value.Value ? 1 : 2) : 0);
+		}
+
 		// 倍率をユーザーが変更したら入力値を確かめて保存する。
 		private void WindowZoomBox_TextChanged(object sender, RibbonControlEventArgs e)
 		{
@@ -450,7 +469,7 @@ namespace EXLSXS
 
 			WindowZoomBox.Text = FormatZoom(zoom);
 			MessageBox.Show(
-				$"倍率は {MinZoom}% から {MaxZoom}% の整数で入力してください。",
+				$"倍率は {MinZoom}% から {MaxZoom}% の整数で入力するか、一覧から「{KeepLabel}」を選んでください。",
 				Globals.ThisAddIn.AssemblyTitle,
 				MessageBoxButtons.OK,
 				MessageBoxIcon.Information);

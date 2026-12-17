@@ -12,6 +12,7 @@ namespace EXLSXS
 		private const string RegistryKeyPath = @"Software\EXLSXS";
 		private const string WindowViewValueName = "WindowView";
 		private const string WindowZoomValueName = "WindowZoom";
+		private const string GridlinesValueName = "Gridlines";
 		private const string FontNameValueName = "FontName";
 		private const string GridSizeMmValueName = "GridSizeMm";
 		private const string NumberFormatValueName = "NumberFormat";
@@ -26,6 +27,12 @@ namespace EXLSXS
 		public static int? ReadWindowZoom()
 		{
 			return Read(WindowZoomValueName) as int?;
+		}
+
+		// 保存済みの目盛線の扱い (1 は表示、2 は非表示、0 は「変更しない」)。
+		public static int? ReadGridlines()
+		{
+			return Read(GridlinesValueName) as int?;
 		}
 
 		public static string ReadFontName()
@@ -52,6 +59,11 @@ namespace EXLSXS
 		public static void WriteWindowZoom(int value)
 		{
 			Write(WindowZoomValueName, value, RegistryValueKind.DWord);
+		}
+
+		public static void WriteGridlines(int value)
+		{
+			Write(GridlinesValueName, value, RegistryValueKind.DWord);
 		}
 
 		public static void WriteFontName(string value)

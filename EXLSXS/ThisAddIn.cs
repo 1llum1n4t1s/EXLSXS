@@ -114,6 +114,7 @@ namespace EXLSXS
 			MyRibbon addInRibbon = this.AddInRibbon;
 			XlWindowView? adjustView = addInRibbon.AdjustView;
 			int? adjustZoom = addInRibbon.AdjustZoom;
+			bool? adjustGridlines = addInRibbon.AdjustGridlines;
 			bool adjustFont = addInRibbon.AdjustFont;
 			string adjustFontName = adjustFont ? addInRibbon.AdjustFontName : string.Empty;
 			bool adjustGrid = addInRibbon.AdjustGrid;
@@ -266,6 +267,11 @@ namespace EXLSXS
 							{
 								activeWindow.Zoom = adjustZoom.Value;
 							}
+
+							if (adjustGridlines.HasValue)
+							{
+								activeWindow.DisplayGridlines = adjustGridlines.Value;
+							}
 						}
 
 						worksheet.get_Range("A1", Missing.Value).Select();
@@ -371,7 +377,7 @@ namespace EXLSXS
 				return;
 			}
 
-			string suffix = notes.Count > 0 ? $"（{string.Join("、", notes.ToArray())}）" : string.Empty;
+			string suffix = notes.Count > 0 ? $" ({string.Join("、", notes.ToArray())})" : string.Empty;
 			ShowStatusBarResult($"EXLSXS: {appliedCount} 枚のシートに適用しました{suffix}");
 		}
 
@@ -394,15 +400,15 @@ namespace EXLSXS
 				changes.Add($"・表示形式: {ribbon.AdjustNumberFormatLabel}");
 				if (ribbon.AdjustNumberFormatLabel.StartsWith("日付", StringComparison.Ordinal))
 				{
-					warning = "数値やパーセンテージのセルも、日付として表示されるようになります。\r\n";
+					warning = "数値やパーセンテージのセルも、日付として表示されるようになります。\r\n\r\n";
 				}
 				else if (ribbon.AdjustNumberFormatLabel == "時刻")
 				{
-					warning = "数値・日付・パーセンテージのセルも、時刻として表示されるようになります。\r\n";
+					warning = "数値・日付・パーセンテージのセルも、時刻として表示されるようになります。\r\n\r\n";
 				}
 				else
 				{
-					warning = "日付や時刻のセルは数値として表示され、パーセンテージなどの表示形式も置き換わります。\r\n";
+					warning = "日付や時刻のセルは数値として表示され、パーセンテージなどの表示形式も置き換わります。\r\n\r\n";
 				}
 			}
 
@@ -411,7 +417,7 @@ namespace EXLSXS
 				+ string.Join("\r\n", changes.ToArray())
 				+ "\r\n\r\n"
 				+ warning
-				+ "非表示のシートの書式も変わります。保護されたシートの書式は変わりません。\r\n"
+				+ "非表示のシートの書式も変わります。保護されたシートの書式は変わりません。\r\n\r\n"
 				+ "適用した内容は「元に戻す」(Ctrl+Z) で戻せません。必要な場合は、先にブックを保存してください。";
 
 			return ChoiceDialog.Show(
@@ -427,7 +433,7 @@ namespace EXLSXS
 		private void ShowFailedWorksheets(List<string> failed, int appliedCount, List<string> notes, string firstError)
 		{
 			const int shown = 5;
-			string names = string.Join(", ", failed.Take(shown).ToArray());
+			string names = string.Join("、", failed.Take(shown).ToArray());
 			if (failed.Count > shown)
 			{
 				names += $" ほか {failed.Count - shown} 枚";
@@ -532,8 +538,8 @@ namespace EXLSXS
 				"開いて修復",
 				$"「{System.IO.Path.GetFileName(path)}」を修復して開きます。開くだけでは元のファイルは書き換わりません。"
 				+ "開いた後は、別の名前で保存してください。\r\n\r\n"
-				+ "修復: できるだけ多くのデータを復元します。\r\n"
-				+ "データの抽出: 修復できないときに、セルの値と数式だけを取り出します。",
+				+ "修復して開く: できるだけ多くのデータを復元します。\r\n"
+				+ "データを抽出して開く: 修復できないときに、セルの値と数式だけを取り出します。",
 				SystemIcons.Information,
 				new[] { "修復して開く", "データを抽出して開く", "キャンセル" },
 				defaultIndex: 0,
