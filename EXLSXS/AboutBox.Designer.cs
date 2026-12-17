@@ -1,9 +1,7 @@
 namespace EXLSXS
 {
-	// Token: 0x02000002 RID: 2
 	public partial class AboutBox : global::System.Windows.Forms.Form
 	{
-		// Token: 0x06000004 RID: 4 RVA: 0x00002194 File Offset: 0x00000394
 		protected override void Dispose(bool disposing)
 		{
 			if (disposing && this.components != null)
@@ -13,89 +11,113 @@ namespace EXLSXS
 			base.Dispose(disposing);
 		}
 
-		// Token: 0x06000005 RID: 5 RVA: 0x000021B4 File Offset: 0x000003B4
+		// 固定座標を使わず AutoSize の行だけで組む (画面倍率 200% で文字が重ならないようにするため)。
 		private void InitializeComponent()
 		{
 			this.components = new global::System.ComponentModel.Container();
-			this.OKButton = new global::System.Windows.Forms.Button();
+			this.layout = new global::System.Windows.Forms.TableLayoutPanel();
 			this.pictureBox1 = new global::System.Windows.Forms.PictureBox();
 			this.ProductNameLabel = new global::System.Windows.Forms.Label();
 			this.VersionLabel = new global::System.Windows.Forms.Label();
 			this.CopyrightLabel = new global::System.Windows.Forms.Label();
-			this.label1 = new global::System.Windows.Forms.Label();
-			this.HomePageLink = new global::System.Windows.Forms.LinkLabel();
-			this.label5 = new global::System.Windows.Forms.Label();
+			this.DisclaimerLabel = new global::System.Windows.Forms.Label();
+			this.buttonRow = new global::System.Windows.Forms.FlowLayoutPanel();
+			this.HomePageButton = new global::System.Windows.Forms.Button();
+			this.OKButton = new global::System.Windows.Forms.Button();
 			((global::System.ComponentModel.ISupportInitialize)this.pictureBox1).BeginInit();
+			this.layout.SuspendLayout();
+			this.buttonRow.SuspendLayout();
 			base.SuspendLayout();
-			this.OKButton.Anchor = global::System.Windows.Forms.AnchorStyles.Bottom | global::System.Windows.Forms.AnchorStyles.Right;
+			//
+			// layout
+			//
+			this.layout.AutoSize = true;
+			this.layout.AutoSizeMode = global::System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+			this.layout.ColumnCount = 2;
+			this.layout.Controls.Add(this.pictureBox1, 0, 0);
+			this.layout.Controls.Add(this.ProductNameLabel, 1, 0);
+			this.layout.Controls.Add(this.VersionLabel, 1, 1);
+			this.layout.Controls.Add(this.CopyrightLabel, 1, 2);
+			this.layout.Controls.Add(this.DisclaimerLabel, 0, 3);
+			this.layout.Controls.Add(this.buttonRow, 0, 4);
+			this.layout.SetRowSpan(this.pictureBox1, 3);
+			this.layout.SetColumnSpan(this.DisclaimerLabel, 2);
+			this.layout.SetColumnSpan(this.buttonRow, 2);
+			this.layout.Name = "layout";
+			this.layout.Padding = new global::System.Windows.Forms.Padding(16);
+			this.layout.RowCount = 5;
+			//
+			// pictureBox1
+			//
+			this.pictureBox1.Image = global::EXLSXS.Properties.Resources.ExcelAddIn_64x64;
+			this.pictureBox1.Margin = new global::System.Windows.Forms.Padding(0, 0, 12, 0);
+			this.pictureBox1.Name = "pictureBox1";
+			this.pictureBox1.SizeMode = global::System.Windows.Forms.PictureBoxSizeMode.Zoom;
+			this.pictureBox1.TabStop = false;
+			//
+			// ProductNameLabel
+			//
+			this.ProductNameLabel.AutoSize = true;
+			this.ProductNameLabel.Name = "ProductNameLabel";
+			//
+			// VersionLabel
+			//
+			this.VersionLabel.AutoSize = true;
+			this.VersionLabel.Name = "VersionLabel";
+			//
+			// CopyrightLabel
+			//
+			this.CopyrightLabel.AutoSize = true;
+			this.CopyrightLabel.Name = "CopyrightLabel";
+			//
+			// DisclaimerLabel
+			//
+			this.DisclaimerLabel.AutoSize = true;
+			this.DisclaimerLabel.Margin = new global::System.Windows.Forms.Padding(3, 16, 3, 16);
+			this.DisclaimerLabel.Name = "DisclaimerLabel";
+			this.DisclaimerLabel.Text = "本ソフトに関連して直接又は間接に被ったいかなる損害についても、EXLSXS は一切責任を負いません。";
+			//
+			// buttonRow
+			//
+			this.buttonRow.Anchor = global::System.Windows.Forms.AnchorStyles.Right;
+			this.buttonRow.AutoSize = true;
+			this.buttonRow.AutoSizeMode = global::System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+			this.buttonRow.Controls.Add(this.HomePageButton);
+			this.buttonRow.Controls.Add(this.OKButton);
+			this.buttonRow.Name = "buttonRow";
+			this.buttonRow.WrapContents = false;
+			//
+			// HomePageButton
+			//
+			this.HomePageButton.AutoSize = true;
+			this.HomePageButton.Name = "HomePageButton";
+			this.HomePageButton.Padding = new global::System.Windows.Forms.Padding(8, 2, 8, 2);
+			this.HomePageButton.TabIndex = 1;
+			this.HomePageButton.Text = "製品のホームページを開く";
+			this.HomePageButton.UseVisualStyleBackColor = true;
+			this.HomePageButton.Click += new global::System.EventHandler(this.HomePageButton_Click);
+			//
+			// OKButton
+			//
 			this.OKButton.AutoSize = true;
-			this.OKButton.Location = new global::System.Drawing.Point(353, 197);
-			this.OKButton.Margin = new global::System.Windows.Forms.Padding(3, 4, 3, 4);
 			this.OKButton.Name = "OKButton";
-			this.OKButton.Size = new global::System.Drawing.Size(75, 28);
+			this.OKButton.Padding = new global::System.Windows.Forms.Padding(8, 2, 8, 2);
 			this.OKButton.TabIndex = 0;
 			this.OKButton.Text = "OK";
 			this.OKButton.UseVisualStyleBackColor = true;
 			this.OKButton.Click += new global::System.EventHandler(this.OKButton_Click);
-			this.pictureBox1.Image = global::EXLSXS.Properties.Resources.ExcelAddIn_64x64;
-			this.pictureBox1.Location = new global::System.Drawing.Point(12, 12);
-			this.pictureBox1.Name = "pictureBox1";
-			this.pictureBox1.Size = new global::System.Drawing.Size(64, 64);
-			this.pictureBox1.TabIndex = 1;
-			this.pictureBox1.TabStop = false;
-			this.ProductNameLabel.AutoSize = true;
-			this.ProductNameLabel.Location = new global::System.Drawing.Point(82, 18);
-			this.ProductNameLabel.Name = "ProductNameLabel";
-			this.ProductNameLabel.Size = new global::System.Drawing.Size(87, 18);
-			this.ProductNameLabel.TabIndex = 2;
-			this.ProductNameLabel.Text = "ProductName";
-			this.VersionLabel.AutoSize = true;
-			this.VersionLabel.Location = new global::System.Drawing.Point(82, 38);
-			this.VersionLabel.Name = "VersionLabel";
-			this.VersionLabel.Size = new global::System.Drawing.Size(50, 18);
-			this.VersionLabel.TabIndex = 3;
-			this.VersionLabel.Text = "Version";
-			this.CopyrightLabel.AutoSize = true;
-			this.CopyrightLabel.Location = new global::System.Drawing.Point(82, 58);
-			this.CopyrightLabel.Name = "CopyrightLabel";
-			this.CopyrightLabel.Size = new global::System.Drawing.Size(64, 18);
-			this.CopyrightLabel.TabIndex = 4;
-			this.CopyrightLabel.Text = "Copyright";
-			this.label1.AutoSize = true;
-			this.label1.Location = new global::System.Drawing.Point(12, 89);
-			this.label1.Name = "label1";
-			this.label1.Size = new global::System.Drawing.Size(121, 18);
-			this.label1.TabIndex = 5;
-			this.label1.Text = "製品のホームページ:";
-			this.HomePageLink.AutoSize = true;
-			this.HomePageLink.Location = new global::System.Drawing.Point(12, 110);
-			this.HomePageLink.Name = "HomePageLink";
-			this.HomePageLink.Size = new global::System.Drawing.Size(271, 18);
-			this.HomePageLink.TabIndex = 6;
-			this.HomePageLink.TabStop = true;
-			this.HomePageLink.Text = "https://exlsxs.kagayoi.com";
-			this.HomePageLink.LinkClicked += new global::System.Windows.Forms.LinkLabelLinkClickedEventHandler(this.HomePageLink_LinkClicked);
-			this.label5.Anchor = global::System.Windows.Forms.AnchorStyles.Bottom | global::System.Windows.Forms.AnchorStyles.Left | global::System.Windows.Forms.AnchorStyles.Right;
-			this.label5.Location = new global::System.Drawing.Point(12, 156);
-			this.label5.Name = "label5";
-			this.label5.Size = new global::System.Drawing.Size(416, 38);
-			this.label5.TabIndex = 7;
-			this.label5.Text = "本ソフトに関連して直接又は間接に被ったいかなる損害についても、EXLSXS は一切責任を負いません。";
+			//
+			// AboutBox
+			//
 			base.AcceptButton = this.OKButton;
+			base.CancelButton = this.OKButton;
 			base.AutoScaleDimensions = new global::System.Drawing.SizeF(7f, 18f);
 			base.AutoScaleMode = global::System.Windows.Forms.AutoScaleMode.Font;
-			base.ClientSize = new global::System.Drawing.Size(440, 238);
-			base.Controls.Add(this.label5);
-			base.Controls.Add(this.HomePageLink);
-			base.Controls.Add(this.label1);
-			base.Controls.Add(this.CopyrightLabel);
-			base.Controls.Add(this.VersionLabel);
-			base.Controls.Add(this.ProductNameLabel);
-			base.Controls.Add(this.pictureBox1);
-			base.Controls.Add(this.OKButton);
+			this.AutoSize = true;
+			this.AutoSizeMode = global::System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+			base.Controls.Add(this.layout);
 			this.Font = new global::System.Drawing.Font("メイリオ", 9f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 128);
 			base.FormBorderStyle = global::System.Windows.Forms.FormBorderStyle.FixedDialog;
-			base.Margin = new global::System.Windows.Forms.Padding(3, 4, 3, 4);
 			base.MaximizeBox = false;
 			base.MinimizeBox = false;
 			base.Name = "AboutBox";
@@ -105,35 +127,32 @@ namespace EXLSXS
 			base.StartPosition = global::System.Windows.Forms.FormStartPosition.CenterParent;
 			this.Text = "AboutBox";
 			((global::System.ComponentModel.ISupportInitialize)this.pictureBox1).EndInit();
+			this.layout.ResumeLayout(false);
+			this.layout.PerformLayout();
+			this.buttonRow.ResumeLayout(false);
+			this.buttonRow.PerformLayout();
 			base.ResumeLayout(false);
 			base.PerformLayout();
 		}
 
-		// Token: 0x04000001 RID: 1
 		private global::System.ComponentModel.IContainer components;
 
-		// Token: 0x04000002 RID: 2
-		private global::System.Windows.Forms.Button OKButton;
+		private global::System.Windows.Forms.TableLayoutPanel layout;
 
-		// Token: 0x04000003 RID: 3
 		private global::System.Windows.Forms.PictureBox pictureBox1;
 
-		// Token: 0x04000004 RID: 4
 		private global::System.Windows.Forms.Label ProductNameLabel;
 
-		// Token: 0x04000005 RID: 5
 		private global::System.Windows.Forms.Label VersionLabel;
 
-		// Token: 0x04000006 RID: 6
 		private global::System.Windows.Forms.Label CopyrightLabel;
 
-		// Token: 0x04000007 RID: 7
-		private global::System.Windows.Forms.Label label1;
+		private global::System.Windows.Forms.Label DisclaimerLabel;
 
-		// Token: 0x04000008 RID: 8
-		private global::System.Windows.Forms.LinkLabel HomePageLink;
+		private global::System.Windows.Forms.FlowLayoutPanel buttonRow;
 
-		// Token: 0x04000009 RID: 9
-		private global::System.Windows.Forms.Label label5;
+		private global::System.Windows.Forms.Button HomePageButton;
+
+		private global::System.Windows.Forms.Button OKButton;
 	}
 }

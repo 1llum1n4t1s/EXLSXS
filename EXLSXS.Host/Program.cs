@@ -31,7 +31,8 @@ internal static class Program
                     handledFirstRun = true;
                     SafeRegister(AddInRegistrationMode.ForceEnabled, allowPrerequisiteInstall: true);
                 })
-                .OnAfterUpdateFastCallback(_ => SafeRegister(AddInRegistrationMode.PreserveLoadBehavior))
+                // 更新は不具合の修正を届ける機会なので、Excel が使用不可にした記録を外して読み込み直せるようにする。
+                .OnAfterUpdateFastCallback(_ => SafeRegister(AddInRegistrationMode.AfterUpdate))
                 .OnBeforeUninstallFastCallback(_ => InstalledAppMaintenance.Unregister())
                 .Run();
 

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.Linq;
 using System.Reflection;
 using System.Windows.Forms;
@@ -16,6 +17,8 @@ namespace EXLSXS
 		internal string PublishVersion { get; private set; }
 
 		internal string AssemblyCopyright { get; private set; }
+
+		private System.Windows.Forms.Timer statusBarTimer;
 
 		private void SetupAddInInfoProperty()
 		{
@@ -55,12 +58,17 @@ namespace EXLSXS
 			}
 			catch (Exception ex)
 			{
-				UIHelper.ShowErrorDialog(ex);
+				UIHelper.ShowErrorDialog(ex, "アドインの準備に失敗しました。Excel を再起動してください。");
 			}
 		}
 
 		private void ThisAddIn_Shutdown(object sender, EventArgs e)
 		{
+			if (this.statusBarTimer != null)
+			{
+				ClearStatusBar();
+				this.statusBarTimer.Dispose();
+			}
 		}
 
 		private void Application_WorkbookActivate(Microsoft.Office.Interop.Excel.Workbook Wb)
@@ -95,17 +103,29 @@ namespace EXLSXS
 			Microsoft.Office.Interop.Excel.Workbook workbook = application.ActiveWorkbook;
 			if (workbook == null)
 			{
+				MessageBox.Show(
+					"適用できるブックがありません。保護ビューの場合は「編集を有効にする」を押してから実行してください。",
+					this.AssemblyTitle,
+					MessageBoxButtons.OK,
+					MessageBoxIcon.Information);
 				return;
 			}
 
 			MyRibbon addInRibbon = this.AddInRibbon;
-			XlWindowView adjustView = addInRibbon.AdjustView;
-			int adjustZoom = addInRibbon.AdjustZoom;
+			XlWindowView? adjustView = addInRibbon.AdjustView;
+			int? adjustZoom = addInRibbon.AdjustZoom;
 			bool adjustFont = addInRibbon.AdjustFont;
 			string adjustFontName = adjustFont ? addInRibbon.AdjustFontName : string.Empty;
 			bool adjustGrid = addInRibbon.AdjustGrid;
 			bool adjustNumberFormat = addInRibbon.AdjustNumberFormat;
 			string adjustNumberFormatCode = adjustNumberFormat ? addInRibbon.AdjustNumberFormatCode : string.Empty;
+			bool changesFormat = adjustFont || adjustGrid || adjustNumberFormat;
+
+			// 書式の書き換えは元に戻せないため、実行前に内容を示して確認する。
+			if (changesFormat && !ConfirmFormatting(addInRibbon))
+			{
+				return;
+			}
 
 			// mm → pt/px の変換係数 (1inch=25.4mm=72pt=96px)。列幅(文字単位)は既定フォント
 			// (Calibri 11・最大数字幅 7px 相当) を前提にした近似式 (「Excel 方眼紙」で広く使われる式)。
@@ -126,6 +146,14 @@ namespace EXLSXS
 			bool restoreCalculation = false;
 			XlCalculation previousCalculation = XlCalculation.xlCalculationAutomatic;
 			List<string> failedWorksheets = new List<string>();
+			string firstError = null;
+			int appliedCount = 0;
+			int protectedCount = 0;
+			int hiddenCount = 0;
+			bool completed = false;
+
+			ClearStatusBar();
+			SetWaitCursor(true);
 
 			try
 			{
@@ -180,30 +208,48 @@ namespace EXLSXS
 						{
 						}
 
+						SetStatusBar($"EXLSXS: {count - i + 1}/{count} 枚目を処理しています…");
+
 						// フォント・方眼紙化・表示形式はセルの書式設定なので、保護シートでは
 						// (View/Zoom/選択と異なり) 変更が COM 例外になるためまとめてスキップする。
-						if (!IsWorksheetProtected(worksheet))
+						bool formatted = false;
+						if (changesFormat)
 						{
-							if (adjustFont)
+							if (IsWorksheetProtected(worksheet))
 							{
-								worksheet.Cells.Font.Name = adjustFontName;
+								protectedCount++;
 							}
-
-							if (adjustGrid)
+							else
 							{
-								worksheet.Cells.RowHeight = gridRowHeightPoints;
-								worksheet.Cells.ColumnWidth = gridColumnWidthChars;
-							}
+								if (adjustFont)
+								{
+									worksheet.Cells.Font.Name = adjustFontName;
+								}
 
-							if (adjustNumberFormat)
-							{
-								worksheet.Cells.NumberFormat = adjustNumberFormatCode;
+								if (adjustGrid)
+								{
+									worksheet.Cells.RowHeight = gridRowHeightPoints;
+									worksheet.Cells.ColumnWidth = gridColumnWidthChars;
+								}
+
+								if (adjustNumberFormat)
+								{
+									worksheet.Cells.NumberFormat = adjustNumberFormatCode;
+								}
+
+								formatted = true;
 							}
 						}
 
 						// 非表示シートはアクティブ化できないため、表示倍率・選択位置の変更はスキップする。
 						if (!IsWorksheetVisible(worksheet))
 						{
+							hiddenCount++;
+							if (formatted)
+							{
+								appliedCount++;
+							}
+
 							continue;
 						}
 
@@ -211,8 +257,15 @@ namespace EXLSXS
 						Microsoft.Office.Interop.Excel.Window activeWindow = application.ActiveWindow;
 						if (activeWindow != null)
 						{
-							activeWindow.View = adjustView;
-							activeWindow.Zoom = adjustZoom;
+							if (adjustView.HasValue)
+							{
+								activeWindow.View = adjustView.Value;
+							}
+
+							if (adjustZoom.HasValue)
+							{
+								activeWindow.Zoom = adjustZoom.Value;
+							}
 						}
 
 						worksheet.get_Range("A1", Missing.Value).Select();
@@ -224,12 +277,19 @@ namespace EXLSXS
 						// 後でそのシートに切り替えた際に左上で表示される。最後に見るシートは
 						// finally で画面更新を戻した後に再リセットして確実に反映させる。
 						ScrollWindowToTopLeft(activeWindow);
+						appliedCount++;
 					}
-					catch (Exception)
+					catch (Exception ex)
 					{
 						failedWorksheets.Add(worksheetLabel);
+						if (firstError == null)
+						{
+							firstError = ex.Message;
+						}
 					}
 				}
+
+				completed = true;
 			}
 			finally
 			{
@@ -283,13 +343,164 @@ namespace EXLSXS
 					{
 					}
 				}
+
+				SetWaitCursor(false);
+				if (!completed)
+				{
+					ClearStatusBar();
+				}
+			}
+
+			List<string> notes = new List<string>();
+			if (protectedCount > 0)
+			{
+				notes.Add($"保護された {protectedCount} 枚は書式を変えていません");
+			}
+
+			if (hiddenCount > 0)
+			{
+				notes.Add($"非表示の {hiddenCount} 枚は表示と選択位置を変えていません");
 			}
 
 			if (failedWorksheets.Count > 0)
 			{
-				throw new InvalidOperationException(
-					$"{failedWorksheets.Count} 枚のシートを仕上げできませんでした。対象: {string.Join(", ", failedWorksheets.ToArray())}");
+				// 後ろのシートから処理しているため、通知は左からの並びにする。
+				failedWorksheets.Reverse();
+				ClearStatusBar();
+				ShowFailedWorksheets(failedWorksheets, appliedCount, notes, firstError);
+				return;
 			}
+
+			string suffix = notes.Count > 0 ? $"（{string.Join("、", notes.ToArray())}）" : string.Empty;
+			ShowStatusBarResult($"EXLSXS: {appliedCount} 枚のシートに適用しました{suffix}");
+		}
+
+		private bool ConfirmFormatting(MyRibbon ribbon)
+		{
+			List<string> changes = new List<string>();
+			if (ribbon.AdjustFont)
+			{
+				changes.Add($"・フォント: {ribbon.AdjustFontName}");
+			}
+
+			if (ribbon.AdjustGrid)
+			{
+				changes.Add($"・方眼紙: {ribbon.AdjustGridSizeLabel}");
+			}
+
+			string warning = string.Empty;
+			if (ribbon.AdjustNumberFormat)
+			{
+				changes.Add($"・表示形式: {ribbon.AdjustNumberFormatLabel}");
+				if (ribbon.AdjustNumberFormatLabel.StartsWith("日付", StringComparison.Ordinal))
+				{
+					warning = "数値やパーセンテージのセルも、日付として表示されるようになります。\r\n";
+				}
+				else if (ribbon.AdjustNumberFormatLabel == "時刻")
+				{
+					warning = "数値・日付・パーセンテージのセルも、時刻として表示されるようになります。\r\n";
+				}
+				else
+				{
+					warning = "日付や時刻のセルは数値として表示され、パーセンテージなどの表示形式も置き換わります。\r\n";
+				}
+			}
+
+			string message =
+				"次の書式を、このブックのすべてのシートのすべてのセルに適用します。\r\n\r\n"
+				+ string.Join("\r\n", changes.ToArray())
+				+ "\r\n\r\n"
+				+ warning
+				+ "非表示のシートの書式も変わります。保護されたシートの書式は変わりません。\r\n"
+				+ "適用した内容は「元に戻す」(Ctrl+Z) で戻せません。必要な場合は、先にブックを保存してください。";
+
+			return ChoiceDialog.Show(
+				new ExcelWindow(this.Application.Hwnd),
+				"全シートに適用",
+				message,
+				SystemIcons.Warning,
+				new[] { "適用する", "キャンセル" },
+				defaultIndex: 1,
+				cancelIndex: 1) == 0;
+		}
+
+		private void ShowFailedWorksheets(List<string> failed, int appliedCount, List<string> notes, string firstError)
+		{
+			const int shown = 5;
+			string names = string.Join(", ", failed.Take(shown).ToArray());
+			if (failed.Count > shown)
+			{
+				names += $" ほか {failed.Count - shown} 枚";
+			}
+
+			string message = $"{failed.Count} 枚のシートに適用できませんでした。\r\n対象: {names}\r\n\r\n";
+			if (appliedCount > 0)
+			{
+				message += $"ほかの {appliedCount} 枚には適用済みです。\r\n";
+			}
+
+			if (notes.Count > 0)
+			{
+				message += string.Join("、", notes.ToArray()) + "。\r\n";
+			}
+
+			message += "シートの保護や結合セルを確認してから、もう一度実行してください。";
+			if (!string.IsNullOrEmpty(firstError))
+			{
+				message += $"\r\n\r\n詳細: {firstError}";
+			}
+
+			MessageBox.Show(message, this.AssemblyTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+		}
+
+		private void SetWaitCursor(bool waiting)
+		{
+			try
+			{
+				this.Application.Cursor = waiting ? XlMousePointer.xlWait : XlMousePointer.xlDefault;
+			}
+			catch
+			{
+			}
+		}
+
+		private void SetStatusBar(string message)
+		{
+			try
+			{
+				this.Application.StatusBar = message;
+			}
+			catch
+			{
+			}
+		}
+
+		// 結果はしばらく表示してから、Excel の通常の表示へ戻す (戻さないと文字が残り続ける)。
+		private void ShowStatusBarResult(string message)
+		{
+			SetStatusBar(message);
+			if (this.statusBarTimer == null)
+			{
+				this.statusBarTimer = new System.Windows.Forms.Timer { Interval = 8000 };
+				this.statusBarTimer.Tick += (sender, e) => ClearStatusBar();
+			}
+
+			this.statusBarTimer.Start();
+		}
+
+		private void ClearStatusBar()
+		{
+			try
+			{
+				this.Application.StatusBar = false;
+			}
+			catch
+			{
+				// セルの編集中などは戻せないため、タイマーを止めずに次の機会にやり直す。
+				return;
+			}
+
+			this.statusBarTimer?.Stop();
 		}
 
 		// Excel の「ファイルを開く」→「開いて修復する」と同等の処理。
@@ -315,22 +526,25 @@ namespace EXLSXS
 				return;
 			}
 
-			// 標準 UI と同じく「修復」か「データの抽出」かを選ばせる。
-			DialogResult choice = MessageBox.Show(
-				$"「{System.IO.Path.GetFileName(path)}」を修復して開きます。\r\n\r\n" +
-				"[はい] 修復: できるだけ多くのデータを復元します。\r\n" +
-				"[いいえ] データの抽出: 修復できないときに、セルの値と数式だけを取り出します。",
-				this.AssemblyTitle,
-				MessageBoxButtons.YesNoCancel,
-				MessageBoxIcon.Question,
-				MessageBoxDefaultButton.Button1);
+			// 標準 UI と同じく「修復」か「データの抽出」かを、操作名のボタンで選ばせる。
+			int choice = ChoiceDialog.Show(
+				new ExcelWindow(application.Hwnd),
+				"開いて修復",
+				$"「{System.IO.Path.GetFileName(path)}」を修復して開きます。開くだけでは元のファイルは書き換わりません。"
+				+ "開いた後は、別の名前で保存してください。\r\n\r\n"
+				+ "修復: できるだけ多くのデータを復元します。\r\n"
+				+ "データの抽出: 修復できないときに、セルの値と数式だけを取り出します。",
+				SystemIcons.Information,
+				new[] { "修復して開く", "データを抽出して開く", "キャンセル" },
+				defaultIndex: 0,
+				cancelIndex: 2);
 			XlCorruptLoad corruptLoad;
 			switch (choice)
 			{
-				case DialogResult.Yes:
+				case 0:
 					corruptLoad = XlCorruptLoad.xlRepairFile;
 					break;
-				case DialogResult.No:
+				case 1:
 					corruptLoad = XlCorruptLoad.xlExtractData;
 					break;
 				default:

@@ -30,9 +30,10 @@ internal static class VstoRegistration
             RegisterAt(path, manifest, mode);
         }
 
-        // 明示的な登録 (インストール・--register) では、Excel が付けた使用不可の記録も外す。
-        // 残ったままだと再インストールしても有効化できない。更新・通常起動では利用者の無効化を尊重する。
-        if (mode == AddInRegistrationMode.ForceEnabled)
+        // インストール・--register・更新直後は、Excel が付けた使用不可の記録も外す。
+        // 残ったままだと再インストールや更新をしても読み込まれない。起動時の確認では外さない。
+        // 利用者がアドイン画面でチェックを外した状態は LoadBehavior 側に残るので、更新では変わらない。
+        if (ExcelDisabledItems.ShouldClear(mode))
         {
             ExcelDisabledItems.Clear(Path.Combine(Path.GetDirectoryName(manifestPath)!, "EXLSXS.dll"));
         }

@@ -1,9 +1,12 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
+using System.Drawing.Imaging;
 using System.Drawing.Text;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Text;
 using System.Windows.Forms;
 using Excel = Microsoft.Office.Interop.Excel;
 using Microsoft.Office.Tools.Ribbon;
@@ -12,6 +15,20 @@ namespace EXLSXS
 {
 	public partial class MyRibbon
 	{
+		private const string KeepLabel = "変更しない";
+		private const int MinZoom = 50;
+		private const int MaxZoom = 200;
+
+		// フォント一覧の先頭に寄せる、日本の事務でよく使うフォント (既定フォントの次に、この順で並べる)。
+		private static readonly string[] CommonFontNames =
+		{
+			"游ゴシック", "游明朝", "メイリオ", "Meiryo UI", "ＭＳ Ｐゴシック", "ＭＳ ゴシック",
+			"ＭＳ Ｐ明朝", "ＭＳ 明朝", "BIZ UDPゴシック", "BIZ UDP明朝 Medium", "Calibri", "Arial"
+		};
+
+		// 倍率欄の直前の有効値 (null は「変更しない」)。入力が不正なときはこの値へ戻す。
+		private int? zoom = 100;
+
 		public bool AdjustFont
 		{
 			get { return AdjustFontBox.Checked; }
@@ -22,14 +39,16 @@ namespace EXLSXS
 			get { return FontBox.SelectedItem?.Label ?? string.Empty; }
 		}
 
-		public Excel.XlWindowView AdjustView
+		// null は「表示モードを変更しない」。
+		public Excel.XlWindowView? AdjustView
 		{
-			get { return WindowViewBox.SelectedItem?.Tag is Excel.XlWindowView view ? view : Excel.XlWindowView.xlNormalView; }
+			get { return WindowViewBox.SelectedItem?.Tag is Excel.XlWindowView view ? view : (Excel.XlWindowView?)null; }
 		}
 
-		public int AdjustZoom
+		// null は「倍率を変更しない」。
+		public int? AdjustZoom
 		{
-			get { return WindowZoomBox.SelectedItem?.Tag is int zoom ? zoom : 100; }
+			get { return zoom; }
 		}
 
 		public bool AdjustGrid
@@ -42,6 +61,11 @@ namespace EXLSXS
 			get { return (double)GridSizeBox.SelectedItem.Tag; }
 		}
 
+		public string AdjustGridSizeLabel
+		{
+			get { return GridSizeBox.SelectedItem.Label; }
+		}
+
 		public bool AdjustNumberFormat
 		{
 			get { return AdjustNumberFormatBox.Checked; }
@@ -50,6 +74,11 @@ namespace EXLSXS
 		public string AdjustNumberFormatCode
 		{
 			get { return (string)NumberFormatBox.SelectedItem.Tag; }
+		}
+
+		public string AdjustNumberFormatLabel
+		{
+			get { return NumberFormatBox.SelectedItem.Label; }
 		}
 
 		private void MyRibbon_Load(object sender, RibbonUIEventArgs e)
@@ -62,13 +91,13 @@ namespace EXLSXS
 			{
 			}
 
+			// 書式を書き換える 3 項目のチェックは起動のたびに OFF にする (前回の値だけを復元する)。
 			// フォント一覧の取得だけ Excel COM (StandardFont) に依存し失敗しうるため、
 			// COM 非依存の他の設定項目を巻き込まないよう独立した try/catch にする。
 			try
 			{
 				SetupFontBox();
 				AdjustFontBox.Checked = false;
-				FontBox.Enabled = false;
 			}
 			catch
 			{
@@ -91,9 +120,7 @@ namespace EXLSXS
 				SetupGridSizeBox();
 				SetupNumberFormatBox();
 				AdjustGridBox.Checked = false;
-				GridSizeBox.Enabled = false;
 				AdjustNumberFormatBox.Checked = false;
-				NumberFormatBox.Enabled = false;
 			}
 			catch
 			{
@@ -178,7 +205,9 @@ namespace EXLSXS
 			}
 			catch (Exception ex)
 			{
-				UIHelper.ShowErrorDialog(ex);
+				UIHelper.ShowErrorDialog(ex,
+					"ファイルを開けませんでした。ファイルが別のアプリで開かれていないか確認してください。"
+					+ "修復できない場合は、もう一度「開いて修復」を実行して「データを抽出して開く」を選んでください。");
 			}
 		}
 
@@ -187,26 +216,55 @@ namespace EXLSXS
 			// StandardFont の取得は COM 往復で失敗しうるため、重いプレビュー画像生成ループの前に
 			// 済ませておく (失敗時に無駄な画像生成をせず即座に catch へ抜けられる)。
 			string standardFont = Globals.ThisAddIn.Application.StandardFont;
+			string savedFont = SettingsStore.ReadFontName();
 
 			// Excel のフォント一覧のように、各フォント名をそのフォント自身で描画したプレビュー画像を付ける。
 			// (画像生成でリボン Load が数百 ms 伸び、生成した Bitmap は UI 生存中常駐するが、
 			//  「選択するフォントの見た目が分かる」ことを優先する。)
 			using (InstalledFontCollection installedFonts = new InstalledFontCollection())
-			foreach (FontFamily fontFamily in installedFonts.Families)
 			{
-				if (fontFamily.IsStyleAvailable(FontStyle.Regular))
+				// Families は読むたびに新しい配列を返すため、一度だけ取得して解放にも同じものを使う。
+				FontFamily[] allFamilies = installedFonts.Families;
+				List<FontFamily> families = allFamilies
+					.Where(family => family.IsStyleAvailable(FontStyle.Regular))
+					.OrderBy(family => FontRank(family.Name, standardFont))
+					.ToList();
+
+				// 画面倍率の分だけ大きく描く (等倍で描くと拡大表示されてぼやけるため)。
+				float scale;
+				using (Graphics screen = Graphics.FromHwnd(IntPtr.Zero))
 				{
-					Bitmap image = CreateFontPreviewImage(fontFamily);
+					scale = screen.DpiX / 96f;
+				}
+
+				// リボンは一覧の画像を同じ寸法にそろえて表示するため、最も長い名前に合わせた幅を全項目で使う。
+				int width = 0;
+				foreach (FontFamily family in families)
+				{
+					using (Font font = CreatePreviewFont(family, scale))
+					{
+						width = Math.Max(width, TextRenderer.MeasureText(family.Name, font).Width);
+					}
+				}
+
+				width = Math.Min(width, (int)(360 * scale));
+				foreach (FontFamily family in families)
+				{
 					RibbonDropDownItem item = Globals.Factory.GetRibbonFactory().CreateRibbonDropDownItem();
-					item.Label = fontFamily.Name;
-					item.Image = image;
+					item.Label = family.Name;
+					item.Image = CreateFontPreviewImage(family, width, scale);
 					FontBox.Items.Add(item);
 				}
 
-				fontFamily.Dispose();
+				foreach (FontFamily family in allFamilies)
+				{
+					family.Dispose();
+				}
 			}
 
-			RibbonDropDownItem selectedFont = FontBox.Items.FirstOrDefault(item => item.Label == standardFont);
+			RibbonDropDownItem selectedFont =
+				FontBox.Items.FirstOrDefault(item => item.Label == savedFont)
+				?? FontBox.Items.FirstOrDefault(item => item.Label == standardFont);
 			if (selectedFont != null)
 			{
 				FontBox.SelectedItem = selectedFont;
@@ -219,29 +277,46 @@ namespace EXLSXS
 			}
 		}
 
+		// 並び順: 既定フォント → よく使うフォント → 残り (OrderBy は安定ソートなので残りは元の順)。
+		private static int FontRank(string name, string standardFont)
+		{
+			if (name == standardFont)
+			{
+				return -1;
+			}
+
+			int index = Array.IndexOf(CommonFontNames, name);
+			return index >= 0 ? index : CommonFontNames.Length;
+		}
+
+		private static Font CreatePreviewFont(FontFamily fontFamily, float scale)
+		{
+			return new Font(fontFamily, 16f * scale, GraphicsUnit.Pixel);
+		}
+
 		// フォント名を、そのフォント自身で描画したプレビュー画像にしてドロップダウン一覧に表示する
 		// (Excel のフォント一覧と同様)。閉じた FontBox は item.Label(フォント名テキスト)を表示するため、
 		// この画像の高さは閉じた箱の高さ・リボンの行間には影響しない (一覧の項目高さだけを決める)。
 		// TextRenderer.DrawText (GDI・不透明描画) を使う。GDI+ の DrawString を透明背景に描くと
 		// リボン上で文字が出ず空画像になるため、ここは GDI 描画を維持する。
-		private static Bitmap CreateFontPreviewImage(FontFamily fontFamily)
+		// 背景を塗るのは、Office の配色が暗くても文字を読めるようにするため。
+		private static Bitmap CreateFontPreviewImage(FontFamily fontFamily, int width, float scale)
 		{
-			Bitmap image = new Bitmap(200, 20);
+			Bitmap image = new Bitmap(width, (int)(20 * scale), PixelFormat.Format24bppRgb);
 			using (Graphics graphics = Graphics.FromImage(image))
-			using (Font font = new Font(fontFamily, 16f, GraphicsUnit.Pixel))
+			using (Font font = CreatePreviewFont(fontFamily, scale))
 			{
+				graphics.Clear(SystemColors.Window);
 				graphics.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
-				TextRenderer.DrawText(graphics, fontFamily.Name, font, Point.Empty, SystemColors.MenuText);
+				TextRenderer.DrawText(graphics, fontFamily.Name, font, Point.Empty, SystemColors.WindowText, SystemColors.Window);
 			}
 
 			return image;
 		}
 
-		// (ラベル, 値) の一覧から RibbonDropDownItem を生成して box に追加する。
-		// savedValue (前回ユーザーが選んだ値) があり、対応する項目があればそれを選択し、
-		// 無ければ defaultLabel の項目を選択する。valueToInt は Tag の値をレジストリ保存値 (int) に対応付ける。
-		// WindowViewBox / WindowZoomBox が同じ骨格なので共通化する。
-		private static void PopulateDropDown<T>(RibbonDropDown box, (string Label, T Value)[] items, string defaultLabel, int? savedValue = null, Func<T, int> valueToInt = null)
+		// (ラベル, 値) の一覧から RibbonDropDownItem を生成して box に追加し、
+		// isSaved に一致する項目 (前回ユーザーが選んだ値) があればそれを、無ければ defaultLabel の項目を選択する。
+		private static void PopulateDropDown<T>(RibbonDropDown box, (string Label, T Value)[] items, string defaultLabel, Func<string, T, bool> isSaved)
 		{
 			foreach (var (label, value) in items)
 			{
@@ -251,60 +326,74 @@ namespace EXLSXS
 				box.Items.Add(item);
 			}
 
-			if (savedValue.HasValue)
-			{
-				RibbonDropDownItem savedItem = box.Items.FirstOrDefault(item => valueToInt((T)item.Tag) == savedValue.Value);
-				if (savedItem != null)
-				{
-					box.SelectedItem = savedItem;
-					return;
-				}
-			}
-
-			box.SelectedItem = box.Items.First(item => item.Label == defaultLabel);
+			box.SelectedItem =
+				box.Items.FirstOrDefault(item => isSaved(item.Label, (T)item.Tag))
+				?? box.Items.First(item => item.Label == defaultLabel);
 		}
 
 		private void SetupWindowViewBox()
 		{
-			PopulateDropDown(WindowViewBox, new (string Label, Excel.XlWindowView Value)[]
+			// 保存値 0 は「変更しない」。
+			int? saved = SettingsStore.ReadWindowView();
+			PopulateDropDown(WindowViewBox, new (string Label, Excel.XlWindowView? Value)[]
 			{
 				("標準", Excel.XlWindowView.xlNormalView),
 				("ページ レイアウト", Excel.XlWindowView.xlPageLayoutView),
-				("改ページ プレビュー", Excel.XlWindowView.xlPageBreakPreview)
-			}, "標準", SettingsStore.ReadWindowView(), value => (int)value);
+				("改ページ プレビュー", Excel.XlWindowView.xlPageBreakPreview),
+				(KeepLabel, null)
+			}, "標準", (label, value) => saved.HasValue && saved.Value == (value.HasValue ? (int)value.Value : 0));
 		}
 
 		private void SetupWindowZoomBox()
 		{
-			PopulateDropDown(WindowZoomBox, new (string Label, int Value)[]
+			foreach (string label in new[] { KeepLabel, "50%", "60%", "70%", "75%", "80%", "90%", "100%", "110%", "125%", "150%", "175%", "200%" })
 			{
-				("50%", 50),
-				("55%", 55),
-				("60%", 60),
-				("65%", 65),
-				("70%", 70),
-				("75%", 75),
-				("80%", 80),
-				("85%", 85),
-				("90%", 90),
-				("95%", 95),
-				("100%", 100),
-				("105%", 105),
-				("110%", 110),
-				("115%", 115),
-				("120%", 120),
-				("125%", 125),
-				("130%", 130),
-				("135%", 135),
-				("140%", 140),
-				("145%", 145),
-				("150%", 150),
-				("200%", 200)
-			}, "100%", SettingsStore.ReadWindowZoom(), value => value);
+				RibbonDropDownItem item = Globals.Factory.GetRibbonFactory().CreateRibbonDropDownItem();
+				item.Label = label;
+				WindowZoomBox.Items.Add(item);
+			}
+
+			// 保存値 0 は「変更しない」。範囲外の値は使わない。
+			int? saved = SettingsStore.ReadWindowZoom();
+			if (saved == 0)
+			{
+				zoom = null;
+			}
+			else if (saved >= MinZoom && saved <= MaxZoom)
+			{
+				zoom = saved;
+			}
+
+			WindowZoomBox.Text = FormatZoom(zoom);
+		}
+
+		private static string FormatZoom(int? value)
+		{
+			return value.HasValue ? value.Value + "%" : KeepLabel;
+		}
+
+		// "85" / "85%" / 全角の「８５％」を 50〜200 の整数として読む。「変更しない」は null。
+		private static bool TryParseZoom(string text, out int? value)
+		{
+			value = null;
+			string normalized = (text ?? string.Empty).Normalize(NormalizationForm.FormKC).Trim();
+			if (normalized == KeepLabel)
+			{
+				return true;
+			}
+
+			if (int.TryParse(normalized.TrimEnd('%').Trim(), out int number) && number >= MinZoom && number <= MaxZoom)
+			{
+				value = number;
+				return true;
+			}
+
+			return false;
 		}
 
 		private void SetupGridSizeBox()
 		{
+			int? saved = SettingsStore.ReadGridSizeMm();
 			PopulateDropDown(GridSizeBox, new (string Label, double Value)[]
 			{
 				("2mm", 2.0),
@@ -316,13 +405,14 @@ namespace EXLSXS
 				("10mm", 10.0),
 				("15mm", 15.0),
 				("20mm", 20.0)
-			}, "5mm");
+			}, "5mm", (label, value) => saved.HasValue && saved.Value == (int)value);
 		}
 
 		// 標準の「セルの書式設定」ダイアログの数値の書式ドロップダウンと同じ項目構成
 		// (標準/数値/通貨/会計/日付(短い/長い)/時刻/パーセンテージ/分数/指数/文字列)。
 		private void SetupNumberFormatBox()
 		{
+			string saved = SettingsStore.ReadNumberFormat();
 			PopulateDropDown(NumberFormatBox, new (string Label, string Value)[]
 			{
 				("標準", "General"),
@@ -336,52 +426,67 @@ namespace EXLSXS
 				("分数", "# ?/?"),
 				("指数", "0.00E+00"),
 				("文字列", "@")
-			}, "標準");
+			}, "標準", (label, value) => label == saved);
 		}
 
 		// 表示モードをユーザーが変更したら選択値を保存する。
 		// (コードで SelectedItem を代入する復元時には SelectionChanged は発火しないため、
-		//  このハンドラはユーザー操作時のみ呼ばれる。)
+		//  これらのハンドラはユーザー操作時のみ呼ばれる。)
 		private void WindowViewBox_SelectionChanged(object sender, RibbonControlEventArgs e)
 		{
-			if (WindowViewBox.SelectedItem?.Tag is Excel.XlWindowView view)
+			SettingsStore.WriteWindowView(AdjustView.HasValue ? (int)AdjustView.Value : 0);
+		}
+
+		// 倍率をユーザーが変更したら入力値を確かめて保存する。
+		private void WindowZoomBox_TextChanged(object sender, RibbonControlEventArgs e)
+		{
+			if (TryParseZoom(WindowZoomBox.Text, out int? value))
 			{
-				SettingsStore.WriteWindowView((int)view);
+				zoom = value;
+				WindowZoomBox.Text = FormatZoom(zoom);
+				SettingsStore.WriteWindowZoom(zoom ?? 0);
+				return;
 			}
+
+			WindowZoomBox.Text = FormatZoom(zoom);
+			MessageBox.Show(
+				$"倍率は {MinZoom}% から {MaxZoom}% の整数で入力してください。",
+				Globals.ThisAddIn.AssemblyTitle,
+				MessageBoxButtons.OK,
+				MessageBoxIcon.Information);
 		}
 
-		// 倍率をユーザーが変更したら選択値を保存する。
-		private void WindowZoomBox_SelectionChanged(object sender, RibbonControlEventArgs e)
+		// 一覧から値を選んだら、その項目を適用対象にする。
+		private void FontBox_SelectionChanged(object sender, RibbonControlEventArgs e)
 		{
-			if (WindowZoomBox.SelectedItem?.Tag is int zoom)
-			{
-				SettingsStore.WriteWindowZoom(zoom);
-			}
+			AdjustFontBox.Checked = true;
+			SettingsStore.WriteFontName(AdjustFontName);
 		}
 
-		private void AdjustFontBox_Click(object sender, RibbonControlEventArgs e)
+		private void GridSizeBox_SelectionChanged(object sender, RibbonControlEventArgs e)
 		{
-			FontBox.Enabled = AdjustFontBox.Checked;
+			AdjustGridBox.Checked = true;
+			SettingsStore.WriteGridSizeMm((int)AdjustGridSizeMm);
 		}
 
-		private void AdjustGridBox_Click(object sender, RibbonControlEventArgs e)
+		private void NumberFormatBox_SelectionChanged(object sender, RibbonControlEventArgs e)
 		{
-			GridSizeBox.Enabled = AdjustGridBox.Checked;
+			AdjustNumberFormatBox.Checked = true;
+			SettingsStore.WriteNumberFormat(AdjustNumberFormatLabel);
 		}
 
-		private void AdjustNumberFormatBox_Click(object sender, RibbonControlEventArgs e)
-		{
-			NumberFormatBox.Enabled = AdjustNumberFormatBox.Checked;
-		}
-
-		private void GroupEXLSXS_DialogLauncherClick(object sender, RibbonControlEventArgs e)
+		private void AboutButton_Click(object sender, RibbonControlEventArgs e)
 		{
 			try
 			{
-				new AboutBox().ShowDialog();
+				using (AboutBox aboutBox = new AboutBox())
+				{
+					aboutBox.ShowDialog(new ExcelWindow(Globals.ThisAddIn.Application.Hwnd));
+				}
 			}
-			catch
+			catch (Exception ex)
 			{
+				UIHelper.ShowErrorDialog(ex, "バージョン情報を表示できませんでした。");
 			}
 		}
 	}

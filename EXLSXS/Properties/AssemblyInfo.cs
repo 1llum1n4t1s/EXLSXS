@@ -8,7 +8,7 @@ using System.Runtime.InteropServices;
 [assembly: AssemblyConfiguration("")]
 [assembly: AssemblyCompany("EXLSXS")]
 [assembly: AssemblyProduct("EXLSXS")]
-[assembly: AssemblyCopyright("Copyright © EXLSXS")]
+[assembly: AssemblyCopyright("Copyright © 2026 Kagayoi")]
 [assembly: AssemblyTrademark("")]
 [assembly: ComVisible(false)]
 [assembly: Guid("1e5d8dc8-72be-49d7-b2ac-8ce0eb134425")]

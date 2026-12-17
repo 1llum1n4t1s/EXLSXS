@@ -14,6 +14,10 @@ internal static class ExcelDisabledItems
     private const string OfficeRegistryPath = @"Software\Microsoft\Office";
     private const string DisabledItemsSubPath = @"Excel\Resiliency\DisabledItems";
 
+    /// <summary>この登録で使用不可記録を外すか。起動のたびの確認では、Excel の判断を残す。</summary>
+    internal static bool ShouldClear(AddInRegistrationMode mode) =>
+        mode is AddInRegistrationMode.ForceEnabled or AddInRegistrationMode.AfterUpdate;
+
     /// <summary>
     /// 指定した EXLSXS.dll の使用不可記録を全 Office 版から取り除く。
     /// 別の場所の EXLSXS.dll (開発ビルドなど) や他のアドインの記録には触れない。

@@ -32,7 +32,8 @@ Excelブックの全シートへ表示モード・倍率・フォント・セル
 
 - VSTO stagingはフラット構成とし、publish時は`MapFileExtensions=false`を明示する。
 - VSTOのExcel host宣言とdesigner生成物、`.slnx`のType属性なし構成を維持する。
-- first runと`--register`だけが前提条件の自動導入と`LoadBehavior`強制を行い、update・通常起動は無効化状態を保持する。
+- first runと`--register`だけが前提条件の自動導入と`LoadBehavior`強制を行い、update・通常起動は`LoadBehavior`を保持する。
+- Excelが付けた使用不可記録は、first run・`--register`・updateで外す。通常起動では残す。
 - 更新パッケージはzip構造の一致検査と全PEの署名検証を通過するまで適用しない。
 - 固定名ファイルの更新後は配信ホストのCloudflare cacheをpurgeする。
 

@@ -33,4 +33,13 @@ public class ExcelDisabledItemsTests
         Assert.False(ExcelDisabledItems.IsEntryFor([], InstalledDll));
         Assert.False(ExcelDisabledItems.IsEntryFor(Entry("x"), " "));
     }
+
+    // 更新では解除し、起動のたびの確認では解除しない。後者まで解除すると、落ちるアドインが毎回戻る。
+    [Fact]
+    public void ShouldClear_OnInstallAndUpdateOnly()
+    {
+        Assert.True(ExcelDisabledItems.ShouldClear(AddInRegistrationMode.ForceEnabled));
+        Assert.True(ExcelDisabledItems.ShouldClear(AddInRegistrationMode.AfterUpdate));
+        Assert.False(ExcelDisabledItems.ShouldClear(AddInRegistrationMode.PreserveLoadBehavior));
+    }
 }
